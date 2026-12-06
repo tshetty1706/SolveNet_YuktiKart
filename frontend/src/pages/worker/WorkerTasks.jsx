@@ -44,7 +44,7 @@ function TaskCard({ t, here }) {
             <MapPin className="h-3.5 w-3.5" /> {dist != null ? `${fmtDistance(dist)} from you` : "Distance unknown (turn on location)"}
           </p>
         </div>
-        <ChevronRight className="h-5 w-5 self-center text-slate-400" />
+        <ChevronRight className="h-5 w-5 self-center text-slate-500" />
       </Link>
       <div className="space-y-2 px-4 pb-4">
         <div className="flex items-center gap-2"><StatusChip status={t.status} /></div>
@@ -71,7 +71,7 @@ export default function WorkerTasks() {
       {tasks === null && <div data-testid="worker-loading" className="space-y-3">{[0, 1].map((k) => <Skeleton key={k} className="h-48 w-full rounded-2xl" />)}</div>}
       {tasks?.length === 0 && (
         <div data-testid="worker-no-tasks" className={`${cardCls} flex flex-col items-center gap-1 p-8 text-center`}>
-          <ClipboardList className="h-7 w-7 text-slate-400" /><p className="font-semibold text-slate-800">No tasks assigned right now</p>
+          <ClipboardList className="h-7 w-7 text-slate-500" /><p className="font-semibold text-slate-800">No tasks assigned right now</p>
           <p className="text-sm text-slate-600">New assignments will show up here.</p>
         </div>
       )}

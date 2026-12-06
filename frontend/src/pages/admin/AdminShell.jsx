@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { BarChart3, LogOut, Map as MapIcon, RotateCcw } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/common/ui-bits";
+import { DemoBanner } from "@/components/common/DemoBanner";
+import { Footer } from "@/components/common/Footer";
 import { TAB_DEFS } from "@/lib/civic";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -27,7 +29,7 @@ export default function AdminShell() {
   const reset = useCallback(async () => {
     try {
       const r = await api.post("/demo/reset");
-      toast.success(`Demo restored (${r.data.restored.tickets} tickets)`);
+      toast.success(`Demo reset: ${r.data.restored.tickets} seeded tickets restored`);
       setVersion((v) => v + 1);
     } catch (e) {
       if (e?.response?.status === 403) setDemoOn(false);
@@ -37,6 +39,7 @@ export default function AdminShell() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]" data-testid="admin-shell">
+      <DemoBanner />
       <header className="bg-[#1D4ED8] text-white shadow-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-4">
@@ -54,7 +57,7 @@ export default function AdminShell() {
                 <AlertDialogContent data-testid="reset-demo-dialog">
                   <AlertDialogHeader>
                     <AlertDialogTitle>Reset demo data?</AlertDialogTitle>
-                    <AlertDialogDescription>Restores the 15 seeded tickets, wards, points of interest, workers and demo accounts to their original state.</AlertDialogDescription>
+                    <AlertDialogDescription>Permanently deletes everything created since the demo was loaded (new tickets, reports, photos, votes, notifications, audit entries, routing mismatches and any accounts registered later), then restores the 15 seeded tickets, workers and demo accounts exactly.</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel data-testid="reset-demo-cancel">Cancel</AlertDialogCancel>
@@ -63,6 +66,7 @@ export default function AdminShell() {
                 </AlertDialogContent>
               </AlertDialog>
             )}
+            <Link to="/about" data-testid="menu-about-link" className="inline-flex h-12 items-center rounded-lg px-3 text-sm font-semibold hover:bg-white/10">About</Link>
             <button data-testid="logout-button" onClick={() => { logout(); nav("/"); }} className="inline-flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-white/10">
               <LogOut className="h-4 w-4" /> Log out
             </button>
@@ -79,6 +83,7 @@ export default function AdminShell() {
         </div>
       </nav>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><Outlet context={{ version }} /></main>
+      <Footer />
     </div>
   );
 }

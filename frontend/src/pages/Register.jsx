@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import HomePinPicker from "@/components/maps/HomePinPicker";
 import { Footer } from "@/components/common/Footer";
+import { DemoBanner } from "@/components/common/DemoBanner";
 import { Logo, fieldCls, primaryBtn } from "@/components/common/ui-bits";
 
 export const CONSENT_TEXT =
@@ -60,6 +61,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
+      <DemoBanner />
       <div className="mx-auto max-w-md px-5 py-6">
         <Link to="/" data-testid="register-logo-link"><Logo /></Link>
         <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-900">Create citizen account</h1>

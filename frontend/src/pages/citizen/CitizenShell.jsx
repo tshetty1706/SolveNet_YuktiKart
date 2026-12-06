@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Bell, ClipboardList, Home, PlusCircle, User } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/common/ui-bits";
+import { DemoBanner } from "@/components/common/DemoBanner";
+import { Footer } from "@/components/common/Footer";
 
 const tabCls = ({ isActive }) =>
   `relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${isActive ? "text-[#1D4ED8]" : "text-slate-500"}`;
@@ -19,11 +21,14 @@ export default function CitizenShell() {
 
   return (
     <div className="mx-auto min-h-screen max-w-md border-x border-[#E2E8F0] bg-[#F8FAFC] pb-24" data-testid="citizen-shell">
+      <DemoBanner />
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#E2E8F0] bg-white/95 px-4 py-3 backdrop-blur-md">
         <Logo />
+        <Link to="/about" data-testid="menu-about-link" className="ml-auto mr-2 inline-flex min-h-[48px] items-center px-2 text-xs font-semibold text-[#1D4ED8] underline underline-offset-4">About</Link>
         {user?.ward && <span data-testid="citizen-ward-chip" className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">{user.ward}</span>}
       </header>
       <main className="px-4 py-5"><Outlet /></main>
+      <Footer />
       <nav data-testid="citizen-tabbar" className="fixed bottom-0 left-1/2 z-40 flex w-full max-w-md -translate-x-1/2 border-t border-[#E2E8F0] bg-white">
         <NavLink to="/citizen" end data-testid="citizen-tab-home" className={tabCls}><Home className="h-5 w-5" /> Home</NavLink>
         <NavLink to="/citizen/report" data-testid="citizen-tab-report" className={tabCls}><PlusCircle className="h-5 w-5" /> Report</NavLink>

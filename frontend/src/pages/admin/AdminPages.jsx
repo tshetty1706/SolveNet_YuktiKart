@@ -239,7 +239,7 @@ export function AdminTabPage() {
       </ul>
       {data && !data.error && list.length === 0 && (
         <div data-testid="admin-tab-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center text-slate-600`}>
-          <Inbox className="h-8 w-8 text-slate-400" />
+          <Inbox className="h-8 w-8 text-slate-500" />
           <p className="font-semibold text-slate-800">Nothing here right now</p>
           <p className="text-sm">New tickets will show up here as citizens report issues.</p>
         </div>

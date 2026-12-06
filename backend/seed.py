@@ -10,6 +10,7 @@ import routing_text
 from geo import CENTRE, haversine_m, offset, point, rect_polygon
 
 log = logging.getLogger(__name__)
+COUNTER_START = {"ticket": 1015, "report": 10015}
 
 SEED_IMG_DIR = Path(__file__).resolve().parent.parent / "seed_images"
 SEED_PHOTOS = {
@@ -291,6 +292,25 @@ def build_docs():
     pois = [{"name": n, "type": t, "location": point(la, ln)} for n, t, (la, ln) in POIS]
     return dict(users=users, tickets=tickets, reports=reports, votes=votes, closures=closures,
                 workers=workers, wards=wards, pois=pois)
+
+
+WIPE_ALL = ("tickets", "reports", "votes", "closures", "notifications", "audit_log", "mapping_errors", "auth_attempts", "workers")
+
+
+async def reset_clean(db, uploads_dir: Path, actor="system"):
+    """Delete everything created after the seed (incl. media and later accounts), then restore the seed exactly."""
+    seed_ids = [u["id"] for u in build_docs()["users"]]
+    removed = {"users": (await db.users.delete_many({"id": {"$nin": seed_ids}})).deleted_count}
+    for coll in WIPE_ALL:
+        removed[coll] = (await db[coll].delete_many({})).deleted_count
+    files = [f for f in uploads_dir.iterdir() if f.is_file()]
+    for f in files:
+        f.unlink(missing_ok=True)
+    removed["mediaFiles"] = len(files)
+    await db.counters.update_one({"_id": "ticket"}, {"$set": {"seq": COUNTER_START["ticket"]}}, upsert=True)
+    await db.counters.update_one({"_id": "report"}, {"$set": {"seq": COUNTER_START["report"]}}, upsert=True)
+    restored = await seed_all(db, actor=actor)
+    return {"removed": removed, **restored}
 
 
 async def seed_all(db, actor="system"):

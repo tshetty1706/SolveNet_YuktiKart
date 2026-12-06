@@ -40,7 +40,7 @@ function Empty({ needsHomePin, radiusM }) {
   if (needsHomePin) {
     return (
       <div data-testid="feed-no-home-pin" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center`}>
-        <MapPinOff className="h-8 w-8 text-slate-400" />
+        <MapPinOff className="h-8 w-8 text-slate-500" />
         <p className="font-semibold text-slate-900">Set your home locality to see nearby issues</p>
         <Link to="/citizen/profile" data-testid="feed-set-home-pin" className="mt-2 inline-flex h-12 items-center gap-2 rounded-xl bg-[#1D4ED8] px-5 font-semibold text-white"><Home className="h-4 w-4" /> Set home locality</Link>
       </div>
@@ -81,7 +81,7 @@ export default function FeedPage() {
       <div role="tablist" data-testid="feed-sort-tabs" className="mt-4 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1">
         {SORTS.map((s) => (
           <button key={s.key} role="tab" type="button" aria-selected={sort === s.key} data-testid={`feed-sort-${s.key}`} onClick={() => setSort(s.key)}
-            className={`h-10 rounded-lg text-sm font-semibold transition-colors ${sort === s.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>{s.label}</button>
+            className={`h-12 rounded-lg text-sm font-semibold transition-colors ${sort === s.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>{s.label}</button>
         ))}
       </div>
       <div data-testid="feed-category-chips" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">

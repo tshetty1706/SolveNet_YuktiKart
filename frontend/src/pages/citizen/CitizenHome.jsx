@@ -45,7 +45,7 @@ export function CitizenHome() {
         {reports === null && <div data-testid="my-reports-loading" className="mt-3 space-y-3">{[0, 1].map((k) => <Skeleton key={k} className="h-20 w-full rounded-xl" />)}</div>}
         {reports?.length === 0 && (
           <div data-testid="my-reports-empty" className="mt-3 flex flex-col items-center gap-1 rounded-xl bg-slate-50 p-6 text-center">
-            <FileText className="h-7 w-7 text-slate-400" />
+            <FileText className="h-7 w-7 text-slate-500" />
             <p className="font-semibold text-slate-800">No reports yet</p>
             <p className="text-sm text-slate-600">Tap "Report an issue" to send your first one.</p>
           </div>

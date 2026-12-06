@@ -44,7 +44,7 @@ function Done({ result }) {
         <p className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-slate-500">Tracking ID</p>
         <div className="mt-1 flex items-center gap-3">
           <span data-testid="tracking-id" className="font-mono text-3xl font-extrabold text-slate-900">{result.trackingId}</span>
-          <button data-testid="copy-tracking-id" onClick={copy} className="inline-flex h-11 items-center gap-1 rounded-lg border-2 border-slate-300 bg-white px-3 text-sm font-semibold">
+          <button data-testid="copy-tracking-id" onClick={copy} className="inline-flex h-12 items-center gap-1 rounded-lg border-2 border-slate-300 bg-white px-3 text-sm font-semibold">
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy"}
           </button>
         </div>

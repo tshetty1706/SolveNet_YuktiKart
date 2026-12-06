@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { Camera, ScanSearch, UserCheck, LogIn, UserPlus } from "lucide-react";
 import { Logo, primaryBtn, outlineBtn } from "@/components/common/ui-bits";
 import { Footer } from "@/components/common/Footer";
+import { DemoBanner } from "@/components/common/DemoBanner";
+import { HeroGraphic } from "@/components/common/HeroGraphic";
 
 const STEPS = [
   { n: "01", icon: Camera, title: "Snap & locate", desc: "Photo and GPS from your phone place the issue on the map and in the right ward." },
@@ -12,11 +14,13 @@ const STEPS = [
 export default function Landing() {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
+      <DemoBanner />
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
         <Logo />
-        <Link to="/login" data-testid="landing-header-login" className="text-sm font-semibold text-[#1D4ED8] underline-offset-4 hover:underline">
-          Log in
-        </Link>
+        <nav className="flex items-center gap-1 text-sm font-semibold text-[#1D4ED8]">
+          <Link to="/about" data-testid="landing-header-about" className="inline-flex min-h-[48px] items-center px-3 underline-offset-4 hover:underline">About</Link>
+          <Link to="/login" data-testid="landing-header-login" className="inline-flex min-h-[48px] items-center px-3 underline-offset-4 hover:underline">Log in</Link>
+        </nav>
       </header>
 
       <section className="mx-auto grid max-w-5xl gap-8 px-5 pb-10 pt-6 md:grid-cols-2 md:items-center">
@@ -37,12 +41,7 @@ export default function Landing() {
             </Link>
           </div>
         </div>
-        <img
-          src="https://images.unsplash.com/photo-1566552881560-0be862a7c445?crop=entropy&cs=srgb&fm=jpg&q=70&w=900"
-          alt="City street in Mumbai"
-          className="h-64 w-full rounded-2xl object-cover shadow-lg md:h-80 sn-rise"
-          style={{ animationDelay: "120ms" }}
-        />
+        <HeroGraphic className="h-auto w-full rounded-2xl shadow-lg sn-rise" />
       </section>
 
       <section className="mx-auto max-w-5xl px-5 pb-10" data-testid="explainer-steps">

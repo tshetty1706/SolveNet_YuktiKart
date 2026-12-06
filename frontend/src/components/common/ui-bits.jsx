@@ -6,7 +6,7 @@ export const Logo = ({ light = false }) => (
 );
 
 export const fieldCls =
-  "h-14 w-full rounded-lg border-2 border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200";
+  "h-14 w-full rounded-lg border-2 border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200";
 
 export const primaryBtn =
   "inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-6 text-base font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:cursor-not-allowed disabled:opacity-60";

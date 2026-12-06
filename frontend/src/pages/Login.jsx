@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { homeFor, useAuth } from "@/context/AuthContext";
 import { Footer } from "@/components/common/Footer";
+import { DemoBanner } from "@/components/common/DemoBanner";
 import { Logo, fieldCls, primaryBtn } from "@/components/common/ui-bits";
 
 const ROLE_STYLE = {
@@ -42,6 +43,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
+      <DemoBanner />
       <div className="mx-auto max-w-md px-5 py-6">
         <Link to="/" data-testid="login-logo-link"><Logo /></Link>
         <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-900">Log in</h1>
@@ -63,9 +65,11 @@ export default function Login() {
         </p>
 
         {demo.length > 0 && (
-          <section className="mt-8" data-testid="demo-accounts">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Demo mode · tap to log in</p>
-            <div className="mt-3 space-y-3">
+          <details className="group mt-8 rounded-xl border-2 border-slate-200 bg-white" data-testid="demo-accounts">
+            <summary data-testid="demo-accounts-toggle" className="flex min-h-[56px] cursor-pointer list-none items-center justify-between px-4 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-700 [&::-webkit-details-marker]:hidden">
+              Demo accounts · tap to open <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="space-y-3 p-3 pt-0">
               {demo.map((a) => (
                 <button key={a.phone} type="button" disabled={busy} onClick={() => doLogin(a.phone, a.password)}
                   data-testid={`demo-login-${a.role}-${a.phone}`}
@@ -78,7 +82,7 @@ export default function Login() {
                 </button>
               ))}
             </div>
-          </section>
+          </details>
         )}
       </div>
       <Footer />

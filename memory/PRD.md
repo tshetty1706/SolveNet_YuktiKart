@@ -95,3 +95,7 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Admin Map: Markers / Heatmap (leaflet.heat, weight = priority/100, green→yellow→red, open tickets only, possible duplicates excluded) / Corridors (≥3 open same-kind tickets within 250 m → red zone; road damage "Resurfacing recommended", drainage "Drainage overhaul recommended"). Client-side from the scope-filtered `/tickets`; logic in `frontend/src/lib/mapAnalytics.js`.
 - Insights tab (`/admin/insights`, `GET /api/analytics/insights`, admin only, scope-aware): charts by category/department/status, open workload per department/worker, escalated + reopened counts, mapping errors with 3-mismatch flag, Closed-Verified vs Closed-Unverified, avg resolution time only with ≥3 reliable timestamps else "not enough data yet".
 - Verified via API only (admin_all, scoped admin, citizen 403); no testing agent/screenshots as instructed.
+
+## Phase 13 – Polish (2026-12)
+- About page `/about` (footer + menu links), landing hero is an SVG graphic, Demo-mode banner on every shell/page, collapsible demo accounts on login, 48 px touch targets, darker low-contrast text.
+- `seed.reset_clean`: true clean reset (wipes post-seed data, uploaded media, later accounts, counters) then restores seed. Verified via API (before/after counts identical). README rewritten.

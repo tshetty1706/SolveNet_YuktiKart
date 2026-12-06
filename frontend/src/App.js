@@ -14,6 +14,7 @@ import NotificationsPage from "@/pages/citizen/NotificationsPage";
 import CitizenProfile from "@/pages/citizen/CitizenProfile";
 import AdminShell from "@/pages/admin/AdminShell";
 import { AdminTabPage, AdminMapPage } from "@/pages/admin/AdminPages";
+import About from "@/pages/About";
 import InsightsPage from "@/pages/admin/InsightsPage";
 import WorkerShell from "@/pages/worker/WorkerShell";
 import WorkerTasks from "@/pages/worker/WorkerTasks";
@@ -26,6 +27,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/about" element={<About />} />
           <Route path="/register" element={<Register />} />
 
           <Route path="/citizen" element={<RequireRole role="citizen"><CitizenShell /></RequireRole>}>

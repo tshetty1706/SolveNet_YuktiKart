@@ -35,7 +35,7 @@ export default function WorkerTaskDetail() {
   const t = st.t;
   return (
     <div data-testid="worker-task-detail" className="space-y-4">
-      <Link to="/worker" data-testid="worker-back" className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-[#1D4ED8]"><ArrowLeft className="h-4 w-4" /> All tasks</Link>
+      <Link to="/worker" data-testid="worker-back" className="inline-flex h-12 items-center gap-1.5 text-sm font-semibold text-[#1D4ED8]"><ArrowLeft className="h-4 w-4" /> All tasks</Link>
       {st.loading && <Skeleton className="h-72 w-full rounded-2xl" />}
       {st.error && <p data-testid="worker-detail-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">{st.error}</p>}
       {t && (

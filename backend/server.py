@@ -654,7 +654,7 @@ async def ai_model_info(user: dict = Depends(current_user)):
 async def demo_reset(admin: dict = Depends(require_role("admin"))):
     if not config.DEMO_MODE:
         raise HTTPException(403, "Demo mode is off.")
-    summary = await seed.seed_all(db, actor=admin["id"])
+    summary = await seed.reset_clean(db, UPLOADS_DIR, actor=admin["id"])
     return {"ok": True, "restored": summary}
 
 

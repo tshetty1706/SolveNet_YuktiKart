@@ -82,7 +82,7 @@ export default function NotificationsPage() {
         </div>
       </div>
       {items === null && <div data-testid="notifications-loading" className="mt-4 space-y-3">{[0, 1].map((k) => <Skeleton key={k} className="h-20 w-full rounded-2xl" />)}</div>}
-      {items?.length === 0 && <div data-testid="notifications-empty" className="mt-4 flex flex-col items-center gap-1 rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center"><Bell className="h-7 w-7 text-slate-400" /><p className="font-semibold text-slate-800">No notifications yet</p><p className="text-sm text-slate-600">Updates about your reports will appear here.</p></div>}
+      {items?.length === 0 && <div data-testid="notifications-empty" className="mt-4 flex flex-col items-center gap-1 rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center"><Bell className="h-7 w-7 text-slate-500" /><p className="font-semibold text-slate-800">No notifications yet</p><p className="text-sm text-slate-600">Updates about your reports will appear here.</p></div>}
       <ul className="mt-4 space-y-3">
         {items?.map((n) => (
           <li key={n.id} data-testid={`notification-${n.kind}`} data-notification-id={n.id}
