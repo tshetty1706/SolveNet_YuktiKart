@@ -53,7 +53,7 @@ export default function InsightsPage() {
       <h1 className="mb-1 text-2xl font-bold text-slate-900">Insights</h1>
       <p className="mb-4 text-slate-600">{d.total} tickets in your scope, {d.open} open.</p>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Escalated now (disputed, rejected, inconclusive)" value={d.escalated.current} testid="insight-escalated" tone="text-rose-700" />
+        <Stat label="Needing a decision now (disputed, rejected, unclear)" value={d.escalated.current} testid="insight-escalated" tone="text-rose-700" />
         <Stat label="Reopened cases" value={d.reopened} testid="insight-reopened" />
         <Stat label="Average time to resolution" testid="insight-resolution"
           value={d.resolution.avgHours != null ? `${d.resolution.avgHours >= 48 ? `${(d.resolution.avgHours / 24).toFixed(1)} days` : `${d.resolution.avgHours} h`}` : "not enough data yet"} />

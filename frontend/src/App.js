@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
+import { I18nProvider } from "@/lib/i18n";
 import RequireRole from "@/components/common/RequireRole";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
@@ -22,6 +23,7 @@ import WorkerTaskDetail from "@/pages/worker/WorkerTaskDetail";
 
 function App() {
   return (
+    <I18nProvider>
     <AuthProvider>
       <BrowserRouter>
         <Routes>
@@ -56,6 +58,7 @@ function App() {
       </BrowserRouter>
       <Toaster richColors position="top-center" />
     </AuthProvider>
+    </I18nProvider>
   );
 }
 

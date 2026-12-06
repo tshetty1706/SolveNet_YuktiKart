@@ -10,7 +10,7 @@ const btn = "inline-flex h-12 items-center gap-1.5 rounded-xl border border-[#E2
 const DEFS = {
   confirm: { label: "Confirm", icon: CheckCircle2 },
   reject: { label: "Reject", icon: Ban, title: "Reject this report", min: 3, hint: "Why is it not valid? The reporter is told this reason." },
-  "request-evidence": { label: "Request more evidence", icon: Camera, title: "Ask the reporter for more evidence", min: 3, hint: "What should the reporter add? They see this message." },
+  "request-evidence": { label: "Ask for more information", icon: Camera, title: "Ask the reporter for more information", min: 3, hint: "What should the reporter add? They see this message." },
   transfer: { label: "Transfer department", icon: ArrowRightLeft, title: "Transfer to another department", min: 5, hint: "Why does it belong to another department? (at least 5 characters)" },
   "refer-external": { label: "Refer to external agency", icon: ExternalLink, title: "Refer to an external agency", min: 3, hint: "Which agency and why?" },
   assign: { label: "Assign worker", icon: UserCheck, title: "Assign a worker" },

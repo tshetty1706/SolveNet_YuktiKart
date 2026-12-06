@@ -16,7 +16,7 @@ export function HeroGraphic({ className = "" }) {
         <path d="M388 230 l5 6 l10 -12" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </g>
       <g fill="#1E3A8A" fontFamily="monospace" fontWeight="700" fontSize="13">
-        <text x="60" y="62">Report</text><text x="205" y="272">Triage</text><text x="352" y="268">Verified</text>
+        <text x="60" y="62">Report</text><text x="205" y="272">Sorted</text><text x="352" y="268">Verified</text>
       </g>
     </svg>
   );

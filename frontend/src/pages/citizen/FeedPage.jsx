@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 import { Home, Loader2, MapPinOff, Sparkles } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/civic";
+import { useT } from "@/lib/i18n";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { FeedCard, FeedCardSkeleton } from "@/components/feed/FeedCard";
 import { cardCls } from "@/components/common/ui-bits";
 
-const SORTS = [{ key: "newest", label: "Newest" }, { key: "priority", label: "Priority" }, { key: "nearest", label: "Nearest" }];
+const SORTS = ["newest", "priority", "nearest"];
 
-function useFeed(sort, category, nonce) {
+function useFeed(sort, category, nonce, errText) {
   const [st, setSt] = useState({ items: [], cursor: null, loading: true, more: false });
   const load = useCallback(async (cursor, alive = () => true) => {
     try {
@@ -18,9 +19,9 @@ function useFeed(sort, category, nonce) {
       setSt((s) => ({ items: cursor ? [...s.items, ...r.items] : r.items, cursor: r.nextCursor, loading: false, more: false,
         needsHomePin: r.needsHomePin, radiusM: r.radiusM }));
     } catch (e) {
-      if (alive()) setSt((s) => ({ ...s, loading: false, more: false, error: errMsg(e, "We could not load the feed. Pull down or refresh to try again.") }));
+      if (alive()) setSt((s) => ({ ...s, loading: false, more: false, error: errMsg(e, errText) }));
     }
-  }, [sort, category]);
+  }, [sort, category, errText]);
   useEffect(() => {
     let on = true;
     setSt({ items: [], cursor: null, loading: true, more: false });
@@ -37,30 +38,32 @@ function useFeed(sort, category, nonce) {
 }
 
 function Empty({ needsHomePin, radiusM }) {
+  const { t } = useT();
   if (needsHomePin) {
     return (
       <div data-testid="feed-no-home-pin" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center`}>
         <MapPinOff className="h-8 w-8 text-slate-500" />
-        <p className="font-semibold text-slate-900">Set your home locality to see nearby issues</p>
-        <Link to="/citizen/profile" data-testid="feed-set-home-pin" className="mt-2 inline-flex h-12 items-center gap-2 rounded-xl bg-[#1D4ED8] px-5 font-semibold text-white"><Home className="h-4 w-4" /> Set home locality</Link>
+        <p className="text-lg font-semibold text-slate-900">{t("feed.noPinTitle")}</p>
+        <Link to="/citizen/profile" data-testid="feed-set-home-pin" className="mt-2 inline-flex h-12 items-center gap-2 rounded-xl bg-[#1D4ED8] px-5 font-semibold text-white"><Home className="h-5 w-5" /> {t("feed.noPinBtn")}</Link>
       </div>
     );
   }
   return (
     <div data-testid="feed-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center`}>
       <Sparkles className="h-8 w-8 text-emerald-500" />
-      <p className="font-semibold text-slate-900">No issues near your home. Nice!</p>
-      <p className="text-sm text-slate-600">We show issues within {radiusM || 100} m of your home pin.</p>
+      <p className="text-lg font-semibold text-slate-900">{t("feed.emptyTitle")}</p>
+      <p className="text-base text-slate-700">{t("feed.emptyHint", { m: radiusM || 100 })}</p>
     </div>
   );
 }
 
 export default function FeedPage() {
+  const { t } = useT();
   const [sort, setSort] = useState("newest");
   const [category, setCategory] = useState("");
   const [nonce, setNonce] = useState(0);
   const [openId, setOpenId] = useState(null);
-  const { st, loadMore, setVote } = useFeed(sort, category, nonce);
+  const { st, loadMore, setVote } = useFeed(sort, category, nonce, t("feed.error"));
   const sentinel = useRef(null);
   const more = useRef(loadMore);
   more.current = loadMore;
@@ -73,30 +76,30 @@ export default function FeedPage() {
     return () => io.disconnect();
   }, [st.loading]);
 
-  const chip = (on) => `h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${on ? "border-[#1D4ED8] bg-[#1D4ED8] text-white" : "border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50"}`;
+  const chip = (on) => `h-12 shrink-0 rounded-full border px-4 text-base font-semibold transition-colors ${on ? "border-[#1D4ED8] bg-[#1D4ED8] text-white" : "border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50"}`;
   return (
     <div data-testid="feed-page">
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Nearby feed</h1>
-      <p className="mt-1 text-sm text-slate-600">Issues around your home pin. Your exact location is never shown to anyone.</p>
+      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{t("feed.title")}</h1>
+      <p className="mt-1 text-base text-slate-700">{t("feed.help")}</p>
       <div role="tablist" data-testid="feed-sort-tabs" className="mt-4 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1">
         {SORTS.map((s) => (
-          <button key={s.key} role="tab" type="button" aria-selected={sort === s.key} data-testid={`feed-sort-${s.key}`} onClick={() => setSort(s.key)}
-            className={`h-12 rounded-lg text-sm font-semibold transition-colors ${sort === s.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>{s.label}</button>
+          <button key={s} role="tab" type="button" aria-selected={sort === s} data-testid={`feed-sort-${s}`} onClick={() => setSort(s)}
+            className={`h-12 rounded-lg text-base font-semibold transition-colors ${sort === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-700"}`}>{t(`feed.sort.${s}`)}</button>
         ))}
       </div>
       <div data-testid="feed-category-chips" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        <button type="button" data-testid="feed-chip-all" onClick={() => setCategory("")} className={chip(!category)}>All</button>
-        {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
-          <button key={k} type="button" data-testid={`feed-chip-${k}`} onClick={() => setCategory(k)} className={chip(category === k)}>{v}</button>
+        <button type="button" data-testid="feed-chip-all" onClick={() => setCategory("")} className={chip(!category)}>{t("feed.all")}</button>
+        {Object.keys(CATEGORY_LABELS).map((k) => (
+          <button key={k} type="button" data-testid={`feed-chip-${k}`} onClick={() => setCategory(k)} className={chip(category === k)}>{t(`cat.${k}`)}</button>
         ))}
       </div>
       <div className="mt-4 space-y-5" data-testid="feed-list">
         {st.loading && [0, 1].map((k) => <FeedCardSkeleton key={k} />)}
-        {st.error && <p data-testid="feed-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">{st.error} <button type="button" className="underline" onClick={() => setNonce((n) => n + 1)}>Retry</button></p>}
+        {st.error && <p data-testid="feed-error" className="rounded-2xl bg-red-50 p-4 text-base font-medium text-red-900">{st.error} <button type="button" className="min-h-[48px] font-semibold underline" onClick={() => setNonce((n) => n + 1)}>{t("feed.retry")}</button></p>}
         {!st.loading && !st.error && st.items.length === 0 && <Empty needsHomePin={st.needsHomePin} radiusM={st.radiusM} />}
         {st.items.map((it) => <FeedCard key={it.id} item={it} onOpen={setOpenId} onVoted={setVote} />)}
-        {st.more && <p data-testid="feed-loading-more" className="flex justify-center py-3 text-sm text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading more…</p>}
-        {!st.loading && st.items.length > 0 && !st.cursor && <p data-testid="feed-end" className="py-3 text-center text-xs text-slate-500">You are all caught up.</p>}
+        {st.more && <p data-testid="feed-loading-more" className="flex justify-center py-3 text-sm text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("feed.more")}</p>}
+        {!st.loading && st.items.length > 0 && !st.cursor && <p data-testid="feed-end" className="py-3 text-center text-sm text-slate-600">{t("feed.end")}</p>}
         <div ref={sentinel} data-testid="feed-sentinel" className="h-1" />
       </div>
       <TicketDetail open={!!openId} onClose={() => setOpenId(null)} mode="feed" id={openId} />

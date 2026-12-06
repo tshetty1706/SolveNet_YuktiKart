@@ -99,3 +99,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 ## Phase 13 – Polish (2026-12)
 - About page `/about` (footer + menu links), landing hero is an SVG graphic, Demo-mode banner on every shell/page, collapsible demo accounts on login, 48 px touch targets, darker low-contrast text.
 - `seed.reset_clean`: true clean reset (wipes post-seed data, uploaded media, later accounts, counters) then restores seed. Verified via API (before/after counts identical). README rewritten.
+
+## UI + wording pass (2026-12)
+- Lightweight i18n (`lib/i18n.jsx`, `locales/en|hi|mr.js`, hi/mr machine-translated, flagged for review). Language switcher on landing, login, register, About and the citizen header; choice saved in localStorage. Admin and worker screens stay English.
+- Plain wording across citizen screens; 4-step report progress (Photo, Location, Details, Send); next-steps box + "Track my report" after sending; friendly empty states; 16px+ body text.
+- Demo banner slimmer and dismissible (per session). Landing simplified. Admin jargon words replaced (Needs a decision, Problem areas). No logic/route changes.

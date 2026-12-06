@@ -273,7 +273,7 @@ export function AdminMapPage() {
         ))}
       </div>
       <div role="group" aria-label="Map view" data-testid="map-mode-toggle" className="mb-3 inline-flex overflow-hidden rounded-xl border border-slate-300 bg-white">
-        {[["markers", "Markers"], ["heatmap", "Heatmap"], ["corridors", "Corridors"]].map(([k, l]) => (
+        {[["markers", "Markers"], ["heatmap", "Heatmap"], ["corridors", "Problem areas"]].map(([k, l]) => (
           <button key={k} type="button" data-testid={`map-mode-${k}`} aria-pressed={mode === k} onClick={() => setMode(k)}
             className={`h-12 px-4 text-sm font-semibold ${mode === k ? "bg-blue-700 text-white" : "text-slate-700 hover:bg-slate-50"}`}>{l}</button>
         ))}

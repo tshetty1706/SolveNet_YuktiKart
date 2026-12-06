@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { LocationCheckCard, SOURCE_LABELS } from "@/components/report/LocationCheckCard";
+import { LocationCheckCard } from "@/components/report/LocationCheckCard";
 import { usePlaceName } from "@/lib/usePlaceName";
 import { useGps } from "@/lib/useGps";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Copy, Loader2, RefreshCw, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Camera as CameraIcon, Check, Copy, ListChecks, Loader2, MapPin, RefreshCw, Search, Send, ShieldAlert } from "lucide-react";
+import { ReportSteps, StepHeading } from "@/components/report/ReportSteps";
+import { useT } from "@/lib/i18n";
 import { api, errMsg } from "@/lib/api";
 import { useConfig } from "@/lib/useConfig";
-import { CATEGORY_LABELS } from "@/lib/civic";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import CameraCapture from "@/components/report/CameraCapture";
 import HomePinPicker from "@/components/maps/HomePinPicker";
-import { AiWhy, MockAiBadge } from "@/components/common/Badges";
+import { AiWhy } from "@/components/common/Badges";
 import { fieldCls, outlineBtn, primaryBtn } from "@/components/common/ui-bits";
 
 const CATS = ["ROAD_DAMAGE", "SOLID_WASTE", "DRAINAGE", "WATER_LEAKAGE", "OTHER"];
@@ -27,6 +28,7 @@ const PRESETS = [
 ];
 
 function Done({ result }) {
+  const { t } = useT();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -34,50 +36,55 @@ function Done({ result }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.info(`Tracking ID: ${result.trackingId}`);
+      toast.info(t("done.copyFail", { id: result.trackingId }));
     }
   };
   return (
     <div data-testid="report-success" className="sn-rise">
-      <div className="rounded-2xl bg-emerald-50 p-5 ring-2 ring-emerald-300">
-        <p className="inline-flex items-center gap-2 font-semibold text-emerald-900"><Check className="h-5 w-5" /> Issue registered</p>
-        <p className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-slate-500">Tracking ID</p>
-        <div className="mt-1 flex items-center gap-3">
+      <div className="rounded-2xl bg-emerald-50 p-5 ring-2 ring-emerald-400">
+        <p className="inline-flex items-center gap-2 text-xl font-bold text-emerald-900"><Check className="h-6 w-6" /> {t("done.title")}</p>
+        <p className="mt-3 text-base font-semibold text-slate-700">{t("done.idLabel")}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
           <span data-testid="tracking-id" className="font-mono text-3xl font-extrabold text-slate-900">{result.trackingId}</span>
-          <button data-testid="copy-tracking-id" onClick={copy} className="inline-flex h-12 items-center gap-1 rounded-lg border-2 border-slate-300 bg-white px-3 text-sm font-semibold">
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy"}
+          <button data-testid="copy-tracking-id" onClick={copy} className="inline-flex h-12 items-center gap-1 rounded-lg border-2 border-slate-400 bg-white px-3 text-base font-semibold">
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? t("done.copied") : t("done.copy")}
           </button>
         </div>
-        <dl className="mt-4 space-y-1 text-sm text-slate-700">
-          <div className="flex justify-between"><dt>Ticket</dt><dd data-testid="result-ticket-id" className="font-mono font-semibold">{result.ticketId}</dd></div>
-          <div className="flex justify-between"><dt>Category</dt><dd data-testid="result-category">{result.categoryLabel}</dd></div>
-          <div className="flex justify-between"><dt>Ward</dt><dd data-testid="result-ward">{result.ward || "Outside covered wards"}</dd></div>
-          <div className="flex justify-between"><dt>Status</dt><dd data-testid="result-status" className="font-semibold">{result.citizenStatus}</dd></div>
-        </dl>
-        <p data-testid="result-location" className="mt-3 text-sm text-slate-700">
-          Reported at {result.placeName || result.ward || "your location"}
-          {result.locationAccuracyM != null && ` · GPS accuracy about ${Math.round(result.locationAccuracyM)} m`} · source {SOURCE_LABELS[result.locationSource]}
-        </p>
-        <div data-testid="result-fusion" className="mt-3 rounded-lg bg-white p-3 text-sm text-slate-800">
-          <p className="font-mono text-xs uppercase tracking-wider text-slate-500">Category check · {result.fusionConsistency}</p>
-          <p data-testid="result-fusion-reason" className="mt-1">{result.fusionReason}</p>
-          {result.reviewRequired && <p data-testid="result-review-required" className="mt-1 font-semibold text-amber-800">A reviewer will double-check this report.</p>}
+        <div data-testid="result-next-steps" className="mt-4 rounded-xl bg-white p-4">
+          <p className="flex items-center gap-2 text-lg font-bold text-slate-900"><ListChecks className="h-5 w-5 text-[#1D4ED8]" /> {t("done.nextTitle")}</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-base text-slate-800"><li>{t("done.next1")}</li><li>{t("done.next2")}</li><li>{t("done.next3")}</li></ol>
         </div>
-        <p data-testid="result-evidence" className="mt-2 text-xs text-slate-600">Evidence: {result.evidenceStatus} · {result.evidenceReason}</p>
-        <p data-testid="result-duplicate" className="mt-2 text-xs text-slate-600">
-          {result.merged ? `Your report was added to the existing open ticket ${result.ticketId} (${result.reportCount} reports). ` : ""}{result.duplicateReason}
+        <dl className="mt-4 space-y-1 text-base text-slate-800">
+          <div className="flex justify-between gap-3"><dt>{t("done.category")}</dt><dd data-testid="result-category" className="text-right">{result.categoryLabel}</dd></div>
+          <div className="flex justify-between gap-3"><dt>{t("done.ward")}</dt><dd data-testid="result-ward" className="text-right">{result.ward || t("done.outside")}</dd></div>
+          <div className="flex justify-between gap-3"><dt>{t("done.status")}</dt><dd data-testid="result-status" className="text-right font-semibold">{result.citizenStatus}</dd></div>
+          <div className="flex justify-between gap-3"><dt>ID</dt><dd data-testid="result-ticket-id" className="font-mono font-semibold">{result.ticketId}</dd></div>
+        </dl>
+        <p data-testid="result-location" className="mt-3 text-base text-slate-800">
+          {t("done.at", { place: result.placeName || result.ward || "…" })}
+          {result.locationAccuracyM != null && ` · ${t("done.acc", { m: Math.round(result.locationAccuracyM) })}`}
         </p>
-        <p data-testid="result-message" className="mt-4 text-sm font-medium text-slate-800">{result.message}</p>
-        <p className="mt-1 text-xs text-slate-600">Ready for Authority Review. Nothing has been submitted to any government system.</p>
+        <div data-testid="result-fusion" className="mt-3 rounded-lg bg-white p-3 text-base text-slate-800">
+          <p className="text-sm font-semibold text-slate-600">{t("done.how")}</p>
+          <p data-testid="result-fusion-reason" className="mt-1">{result.fusionReason}</p>
+          {result.reviewRequired && <p data-testid="result-review-required" className="mt-1 font-semibold text-amber-900">{t("done.review")}</p>}
+        </div>
+        <p data-testid="result-evidence" className="mt-2 text-sm text-slate-700">{t("done.check")}: {result.evidenceReason}</p>
+        <p data-testid="result-duplicate" className="mt-2 text-sm text-slate-700">
+          {result.merged ? `${t("done.merged", { n: result.reportCount })} ` : ""}{result.duplicateReason}
+        </p>
+        <p data-testid="result-message" className="mt-4 text-base font-medium text-slate-900">{result.message}</p>
+        <p className="mt-1 text-sm text-slate-700">{t("done.note")}</p>
       </div>
       {result.lowQuality && (
-        <div data-testid="result-low-quality" className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          <AlertTriangle className="h-4 w-4 shrink-0" /> Your photo looked blurry. We accepted it, but a clearer photo helps the reviewer.
+        <div data-testid="result-low-quality" className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-base text-amber-900">
+          <AlertTriangle className="h-5 w-5 shrink-0" /> {t("done.blurry")}
         </div>
       )}
       <div className="mt-4 space-y-3">
-        <Link to="/citizen" data-testid="report-back-home" className={primaryBtn}>Back to home</Link>
-        <Link to="/citizen/notifications" data-testid="report-view-notifications" className={outlineBtn}>View notifications</Link>
+        <Link to="/citizen/track" data-testid="report-track-link" className={primaryBtn}><Search className="h-5 w-5" /> {t("done.track")}</Link>
+        <Link to="/citizen/notifications" data-testid="report-view-notifications" className={outlineBtn}>{t("done.alerts")}</Link>
+        <Link to="/citizen" data-testid="report-back-home" className={outlineBtn}>{t("done.home")}</Link>
       </div>
     </div>
   );
@@ -85,6 +92,7 @@ function Done({ result }) {
 
 export default function ReportPage() {
   const cfg = useConfig();
+  const { t } = useT();
   const [photo, setPhoto] = useState(null);
   const [analysis, setAnalysis] = useState({ loading: false });
   const [category, setCategory] = useState(null);
@@ -110,9 +118,9 @@ export default function ReportPage() {
       setAnalysis({ loading: false, data: r });
       setCategory((c) => c || r.suggestion.category);
     } catch (e) {
-      setAnalysis({ loading: false, error: errMsg(e, "Photo analysis failed. You can still choose a category yourself.") });
+      setAnalysis({ loading: false, error: errMsg(e, t("rep.analysisFail")) });
     }
-  }, []);
+  }, [t]);
 
   const onCapture = (blob, source = "in_app_camera") => {
     setCaptureSource(source);
@@ -159,87 +167,94 @@ export default function ReportPage() {
       fd.append("placeName", place?.name || `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`);
       setResult((await api.post("/reports", fd)).data);
     } catch (e) {
-      toast.error(errMsg(e, "Could not send your report."));
+      toast.error(errMsg(e, t("rep.sendFail")));
     } finally {
       setBusy(false);
     }
   };
 
   if (result) return <Done result={result} />;
+  const step = !photo ? 1 : !loc ? 2 : !category || !otherOk ? 3 : 4;
 
   return (
     <div data-testid="report-page">
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Report an issue</h1>
-      <p data-testid="privacy-notice" className="mt-2 flex gap-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
-        <ShieldAlert className="h-4 w-4 shrink-0" /> Avoid capturing faces and number plates.
+      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{t("rep.title")}</h1>
+      <p className="mt-1 text-base text-slate-700">{t("rep.help")}</p>
+      <ReportSteps current={step} />
+      <p data-testid="privacy-notice" className="mt-4 flex gap-2 rounded-lg bg-blue-50 p-3 text-base text-blue-900">
+        <ShieldAlert className="h-5 w-5 shrink-0" /> {t("rep.privacy")}
       </p>
 
       {!photo ? (
-        <div className="mt-4"><CameraCapture onCapture={onCapture} allowGallery={!!cfg?.ALLOW_GALLERY_UPLOAD} /></div>
+        <div className="mt-5">
+          <StepHeading n={1} icon={CameraIcon} title={t("rep.s1")} />
+          <CameraCapture onCapture={onCapture} allowGallery={!!cfg?.ALLOW_GALLERY_UPLOAD} />
+        </div>
       ) : (
-        <div className="mt-4 space-y-5">
+        <div className="mt-5 space-y-6">
           <div>
-            <img data-testid="photo-preview" src={photo.url} alt="Captured issue" className="w-full rounded-xl object-cover" />
-            <button data-testid="retake-button" onClick={retake} className="mt-2 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-slate-300 bg-white px-4 font-semibold">
-              <RefreshCw className="h-4 w-4" /> Retake photo
+            <StepHeading n={1} icon={CameraIcon} title={t("rep.s1")} />
+            <img data-testid="photo-preview" src={photo.url} alt="" className="w-full rounded-xl object-cover" />
+            <button data-testid="retake-button" onClick={retake} className="mt-2 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-slate-300 bg-white px-4 text-base font-semibold">
+              <RefreshCw className="h-4 w-4" /> {t("rep.retake")}
             </button>
           </div>
 
-          <LocationCheckCard id="top" loc={loc} place={place} status={gps.status} onRecheck={recheck} />
+          <div><StepHeading n={2} icon={MapPin} title={t("rep.s2")} help={t("rep.s2help")} />
+          <LocationCheckCard id="top" loc={loc} place={place} status={gps.status} onRecheck={recheck} /></div>
 
           {scanning && (
             <div data-testid="analyzing-skeleton" className="space-y-2">
-              <p className="inline-flex items-center gap-2 text-sm font-medium text-slate-700"><Loader2 className="h-4 w-4 animate-spin" /> Analyzing photo and scanning location…</p>
+              <p className="inline-flex items-center gap-2 text-base font-medium text-slate-800"><Loader2 className="h-4 w-4 animate-spin" /> {t("rep.analyzing")}</p>
               <Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-2/3" />
             </div>
           )}
 
           {analysis.data?.lowQuality && (
-            <div data-testid="low-quality-warning" className="flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>This photo looks blurry. Please retake it for a clearer report. You can still send it.</span>
+            <div data-testid="low-quality-warning" className="flex gap-2 rounded-lg bg-amber-50 p-3 text-base text-amber-900">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <span>{t("rep.blurry")}</span>
             </div>
           )}
-          {analysis.error && <p data-testid="analysis-error" className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">{analysis.error}</p>}
+          {analysis.error && <p data-testid="analysis-error" className="rounded-lg bg-slate-100 p-3 text-base text-slate-800">{analysis.error}</p>}
 
           <section>
-            <h2 className="mb-2 text-lg font-semibold text-slate-900">Category</h2>
+            <StepHeading n={3} icon={ListChecks} title={t("rep.s3")} help={t("rep.s3help")} />
             <div className="flex flex-wrap gap-2" data-testid="category-chips">
               {CATS.map((c) => (
                 <button key={c} type="button" data-testid={`report-category-${c}`} onClick={() => { if (c !== category) setText(""); setCategory(c); }}
-                  className={`min-h-[48px] rounded-full border-2 px-4 text-sm font-semibold transition-colors ${category === c ? "border-[#1D4ED8] bg-[#1D4ED8] text-white" : "border-slate-300 bg-white text-slate-800"}`}>
-                  {CATEGORY_LABELS[c]}
-                  {analysis.data?.suggestion.category === c && <span className="ml-1 text-xs opacity-80">· suggested</span>}
+                  className={`min-h-[48px] rounded-full border-2 px-4 text-base font-semibold transition-colors ${category === c ? "border-[#1D4ED8] bg-[#1D4ED8] text-white" : "border-slate-300 bg-white text-slate-800"}`}>
+                  {t(`cat.${c}`)}
+                  {analysis.data?.suggestion.category === c && <span className="ml-1 text-sm opacity-90">· {t("rep.suggested")}</span>}
                 </button>
               ))}
             </div>
             {analysis.data && (
               <div className="mt-3" data-testid="ai-suggestion">
-                <AiWhy mock={analysis.data.suggestion.mock} text={`Suggested ${CATEGORY_LABELS[analysis.data.suggestion.category]} (${analysis.data.suggestion.label}, confidence ${analysis.data.suggestion.confidence}). ${analysis.data.suggestion.reason} You can change it.`} />
+                <AiWhy mock={analysis.data.suggestion.mock} text={t("rep.suggestion", { cat: t(`cat.${analysis.data.suggestion.category}`), reason: analysis.data.suggestion.reason })} />
               </div>
             )}
             {category === "OTHER" && (
               <textarea data-testid="report-other-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3}
-                placeholder="Describe the issue (required for 'Other')" className={`${fieldCls} mt-3 h-auto py-3`} />
+                placeholder={t("rep.otherPh")} aria-label={t("rep.otherPh")} className={`${fieldCls} mt-3 h-auto py-3`} />
             )}
           </section>
 
           {category !== "OTHER" && (
             <textarea data-testid="report-description" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2}
-              placeholder="Optional description" className={`${fieldCls} h-auto py-3`} />
+              placeholder={t("rep.descPh")} aria-label={t("rep.descPh")} className={`${fieldCls} h-auto py-3`} />
           )}
 
           <section data-testid="location-section">
-            <h2 className="mb-2 text-lg font-semibold text-slate-900">Location</h2>
             {needPin && (
               <div data-testid="pin-fallback" className="mt-2">
-                <p className="mb-2 text-sm text-slate-700">
-                  {gps.status === "denied" ? "Location permission was denied." : gps.status === "timeout" ? "Location timed out." : "GPS is not available."} Tap the map to drop a pin on the issue, then confirm it.
+                <p className="mb-2 text-base text-slate-800">
+                  {gps.status === "denied" ? t("rep.pinDenied") : gps.status === "timeout" ? t("rep.pinTimeout") : t("rep.pinNone")} {t("rep.pinHelp")}
                 </p>
                 <HomePinPicker value={pin} onChange={(p) => { setPin(p); setPinConfirmed(false); }} />
                 <button type="button" data-testid="pin-confirm-button" disabled={!pin || pinConfirmed} onClick={() => setPinConfirmed(true)}
-                  className="mt-2 h-12 w-full rounded-lg bg-[#1D4ED8] px-4 text-sm font-semibold text-white disabled:opacity-60">
-                  {pinConfirmed ? "Pin confirmed" : "Confirm this pin location"}
+                  className="mt-2 h-12 w-full rounded-lg bg-[#1D4ED8] px-4 text-base font-semibold text-white disabled:opacity-60">
+                  {pinConfirmed ? t("rep.pinConfirmed") : t("rep.pinConfirm")}
                 </button>
               </div>
             )}
@@ -247,7 +262,7 @@ export default function ReportPage() {
             {cfg?.DEMO_MODE && (
               <div data-testid="simulate-panel" className="mt-3 rounded-xl border-2 border-dashed border-violet-300 bg-violet-50 p-3">
                 <label className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-violet-900">Simulate location (demo)</span>
+                  <span className="text-base font-semibold text-violet-900">{t("rep.sim")}</span>
                   <Switch data-testid="simulate-location-switch" checked={simulate} onCheckedChange={(v) => { setSimulate(v); setTick((t) => t + 1); }} />
                 </label>
                 {simulate && (
@@ -256,8 +271,8 @@ export default function ReportPage() {
                       {PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
                     </select>
                     <select data-testid="simulate-accuracy-select" value={simAcc} onChange={(e) => setSimAcc(Number(e.target.value))} className={`${fieldCls} h-12`}>
-                      <option value={10}>Good GPS accuracy (10 m)</option>
-                      <option value={80}>Weak GPS accuracy (80 m)</option>
+                      <option value={10}>{t("rep.accGood")}</option>
+                      <option value={80}>{t("rep.accWeak")}</option>
                     </select>
                   </div>
                 )}
@@ -265,18 +280,19 @@ export default function ReportPage() {
             )}
           </section>
 
-          <LocationCheckCard id="submit" loc={loc} place={place} status={gps.status} onRecheck={recheck} />
+          <div><StepHeading n={4} icon={Send} title={t("rep.s4")} />
+          <LocationCheckCard id="submit" loc={loc} place={place} status={gps.status} onRecheck={recheck} /></div>
 
           <button data-testid="report-submit-button" onClick={submit} disabled={!canSubmit} className={primaryBtn}>
-            {busy && <Loader2 className="h-5 w-5 animate-spin" />} Submit report
+            {busy && <Loader2 className="h-5 w-5 animate-spin" />} {t("rep.submit")}
           </button>
           {!canSubmit && !busy && (
-            <p data-testid="submit-hint" className="text-center text-xs text-slate-500">
-              {!loc ? (needPin ? "Drop and confirm a pin on the map." : "Waiting for a location.") : !category ? "Choose a category." : !otherOk ? "Describe the issue for 'Other'." : "Preparing…"}
+            <p data-testid="submit-hint" className="text-center text-base text-slate-700">
+              {!loc ? (needPin ? t("rep.hint.pin") : t("rep.hint.loc")) : !category ? t("rep.hint.cat") : !otherOk ? t("rep.hint.other") : t("rep.hint.wait")}
             </p>
           )}
           {analysis.data?.suggestion.mock && (
-            <p className="text-center text-xs text-slate-500">AI suggestions are marked <MockAiBadge /> while real models are unavailable.</p>
+            <p className="text-center text-sm text-slate-700">{t("rep.mockNote")}</p>
           )}
         </div>
       )}

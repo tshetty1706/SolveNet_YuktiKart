@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { AlertTriangle, CheckCircle2, Loader2, LocateFixed, MapPin } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 export const SOURCE_LABELS = { gps: "GPS", pin: "Map pin", simulated: "Simulated" };
 
@@ -37,42 +38,43 @@ export function MiniMap({ lat, lng, accuracy }) {
 }
 
 export function LocationCheckCard({ id, loc, place, status, onRecheck, weakText }) {
+  const { t } = useT();
   const acc = loc?.accuracy;
   const measured = loc && acc != null && loc.source !== "pin";
   return (
     <div data-testid={`location-card-${id}`} className="rounded-xl border-2 border-blue-200 bg-white p-4">
       {!loc ? (
-        <p data-testid={`location-pending-${id}`} className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          {status === "locating" ? <><Loader2 className="h-4 w-4 animate-spin" /> Getting your location…</> : <><MapPin className="h-4 w-4" /> No location yet. Drop and confirm a pin below.</>}
+        <p data-testid={`location-pending-${id}`} className="flex items-center gap-2 text-base font-medium text-slate-800">
+          {status === "locating" ? <><Loader2 className="h-5 w-5 animate-spin" /> {t("loc.locating")}</> : <><MapPin className="h-5 w-5" /> {t("loc.none")}</>}
         </p>
       ) : (
         <>
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Location check</p>
-          <p data-testid={`location-place-name-${id}`} className="mt-1 text-base font-semibold text-slate-900">
-            You are currently at: {place?.name || "…"}
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600"><MapPin className="h-4 w-4" /> {t("loc.title")}</p>
+          <p data-testid={`location-place-name-${id}`} className="mt-1 text-lg font-semibold text-slate-900">
+            {t("loc.at", { place: place?.name || "…" })}
           </p>
-          <p data-testid={`location-source-${id}`} className="mt-1 text-sm text-slate-700">Source: {SOURCE_LABELS[loc.source]}</p>
+          <p data-testid={`location-source-${id}`} className="mt-1 text-base text-slate-700">{t("loc.source", { source: t(`src.${loc.source}`, null, SOURCE_LABELS[loc.source]) })}</p>
           {measured ? (
             <>
-              <p data-testid={`location-accuracy-${id}`} className="text-sm text-slate-700">GPS accuracy about {Math.round(acc)} m</p>
-              {acc <= 20 && <p data-testid={`gps-quality-${id}`} className="mt-1 flex items-center gap-1 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Good GPS signal</p>}
-              {acc > 20 && acc <= 50 && <p data-testid={`gps-quality-${id}`} className="mt-1 flex items-center gap-1 text-sm font-semibold text-amber-700"><CheckCircle2 className="h-4 w-4" /> Fair GPS signal</p>}
+              <p data-testid={`location-accuracy-${id}`} className="text-base text-slate-700">{t("loc.acc", { m: Math.round(acc) })}</p>
+              {acc <= 20 && <p data-testid={`gps-quality-${id}`} className="mt-1 flex items-center gap-1 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> {t("loc.good")}</p>}
+              {acc > 20 && acc <= 50 && <p data-testid={`gps-quality-${id}`} className="mt-1 flex items-center gap-1 text-sm font-semibold text-amber-700"><CheckCircle2 className="h-4 w-4" /> {t("loc.fair")}</p>}
               {acc > 50 && (
                 <p data-testid={`gps-weak-warning-${id}`} className="mt-2 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  {weakText || `GPS signal is weak (about ${Math.round(acc)} m). Move to open sky for a better fix. You can still send; the report will be marked low location confidence.`}
+                  {weakText || t("loc.weak", { m: Math.round(acc) })}
                 </p>
               )}
             </>
           ) : (
-            <p data-testid={`location-accuracy-${id}`} className="text-sm text-slate-700">Pin placed manually (no GPS accuracy)</p>
+            <p data-testid={`location-accuracy-${id}`} className="text-base text-slate-700">{t("loc.pinManual")}</p>
           )}
           <MiniMap lat={loc.lat} lng={loc.lng} accuracy={measured ? acc : 0} />
         </>
       )}
       <button type="button" data-testid={`location-recheck-button-${id}`} onClick={onRecheck}
-        className="mt-3 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-        <LocateFixed className="h-4 w-4" /> Check my location again
+        className="mt-3 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-slate-300 bg-white px-4 text-base font-semibold text-slate-800 hover:bg-slate-50">
+        <LocateFixed className="h-4 w-4" /> {t("loc.again")}
       </button>
     </div>
   );

@@ -220,7 +220,7 @@ function Body({ mode, st, onChanged }) {
 }
 
 const ACTION_TEXT = {
-  ticket_confirmed: "Confirmed", ticket_rejected: "Rejected", evidence_requested: "More evidence requested", evidence_added: "Evidence added by reporter",
+  ticket_confirmed: "Confirmed", ticket_rejected: "Rejected", evidence_requested: "More information requested", evidence_added: "Reporter added more information",
   ticket_transferred: "Transferred department", ticket_referred_external: "Referred to external agency", worker_assigned: "Worker assigned",
   worker_reassigned: "Worker reassigned", mapping_error_flagged: "Routing mismatch flagged", ticket_merged: "Tickets merged", ticket_split: "Report split off",
   ticket_kept_separate: "Kept separate", ticket_created: "Ticket created", report_merged_into_ticket: "Report added", demo_seed: "Demo data loaded",
@@ -265,7 +265,7 @@ function AddEvidence({ ticket: t, reportId, onDone }) {
       if (blob) fd.append("photo", blob, "evidence.jpg");
       fd.append("text", text);
       await api.post(`/tracking/${encodeURIComponent(reportId)}/evidence`, fd);
-      toast.success("Thank you. Your extra evidence was added.");
+      toast.success("Thank you. Your extra information was added.");
       onDone?.();
     } catch (e) {
       toast.error(errMsg(e, "We could not add that right now. Please try again."));
@@ -274,7 +274,7 @@ function AddEvidence({ ticket: t, reportId, onDone }) {
     }
   };
   return (
-    <Section title="More evidence needed" testid="detail-add-evidence">
+    <Section title="We need a little more information" testid="detail-add-evidence">
       <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">
         <p data-testid="evidence-request-note" className="font-semibold">{t.evidenceRequest?.note || "An officer asked for one more photo or note."}</p>
         <div className="mt-3">
@@ -288,7 +288,7 @@ function AddEvidence({ ticket: t, reportId, onDone }) {
           placeholder="Add a short note (optional if you add a photo)" className="mt-3 w-full rounded-lg border-2 border-slate-300 bg-white p-3 text-base" />
         <button type="button" data-testid="evidence-submit-button" onClick={send} disabled={busy || (!blob && !text.trim())}
           className="mt-3 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-6 text-base font-semibold text-white disabled:opacity-60">
-          {busy ? "Sending…" : "Send extra evidence"}
+          {busy ? "Sending…" : "Send more information"}
         </button>
       </div>
     </Section>

@@ -6,11 +6,11 @@ export const PRIORITY = {
   UNRANKED: { label: "Not yet ranked", color: "#64748B", cls: "bg-slate-100 text-slate-700 border-slate-400" },
 };
 
-export const CITIZEN_STATUS_LABELS = { NEW: "Pending Community Verification" };
+export const CITIZEN_STATUS_LABELS = { NEW: "Waiting for neighbours to confirm" };
 
 export const STATUS_LABELS = {
   NEW: "New",
-  NEEDS_EVIDENCE: "Needs more evidence",
+  NEEDS_EVIDENCE: "We need a little more information",
   CONFIRMED: "Confirmed – awaiting assignment",
   IN_PROGRESS: "In progress",
   PENDING_CLOSURE_APPROVAL: "Pending closure approval",
@@ -48,7 +48,7 @@ export const TAB_DEFS = [
   { key: "new", label: "New / Unassigned", statuses: ["NEW", "NEEDS_EVIDENCE", "CONFIRMED", "OUTSIDE_JURISDICTION"], blurb: "Fresh tickets waiting for an admin to confirm and assign a worker." },
   { key: "in-progress", label: "In Progress", statuses: ["IN_PROGRESS"], blurb: "Tickets a worker is currently fixing." },
   { key: "pending-closure", label: "Pending Closure Approval", statuses: ["PENDING_CLOSURE_APPROVAL", "PENDING_VERIFICATION"], blurb: "Workers' closure photos waiting for admin approval, and approved closures in their community verification window." },
-  { key: "escalated", label: "Escalated", statuses: ["DISPUTED", "REJECTED", "INCONCLUSIVE"], blurb: "Closures the community disputed or could not settle." },
+  { key: "escalated", label: "Needs a decision", statuses: ["DISPUTED", "REJECTED", "INCONCLUSIVE"], blurb: "Closures the community disputed or could not settle." },
   { key: "review", label: "Review", statuses: [], blurb: "Tickets flagged by neighbour votes or by a text/image conflict." },
 ];
 
@@ -61,8 +61,8 @@ export const inTab = (tab, t) => {
 };
 
 export const FRIENDLY_STATUS = {
-  NEW: "Pending Community Verification",
-  NEEDS_EVIDENCE: "Needs more evidence",
+  NEW: "Waiting for neighbours to confirm",
+  NEEDS_EVIDENCE: "We need a little more information",
   CONFIRMED: "Confirmed by an officer",
   IN_PROGRESS: "Being fixed",
   PENDING_CLOSURE_APPROVAL: "Fix submitted, being checked",

@@ -1,8 +1,12 @@
 import { Link } from "react-router-dom";
+import { useT } from "@/lib/i18n";
 
-export const Footer = () => (
-  <footer data-testid="site-footer" className="mx-auto max-w-5xl px-5 pb-8 pt-2 text-center text-xs text-slate-600">
-    <Link to="/about" data-testid="footer-about-link" className="inline-flex min-h-[48px] items-center px-3 font-semibold text-[#1D4ED8] underline underline-offset-4">About SolveNet</Link>
-    <p>Independent prototype, not an official BMC service.</p>
-  </footer>
-);
+export const Footer = () => {
+  const { t } = useT();
+  return (
+    <footer data-testid="site-footer" className="mx-auto max-w-5xl px-5 pb-8 pt-2 text-center text-sm text-slate-600">
+      <Link to="/about" data-testid="footer-about-link" className="inline-flex min-h-[48px] items-center px-3 font-semibold text-[#1D4ED8] underline underline-offset-4">{t("footer.about")}</Link>
+      <p>{t("footer.disclaimer")}</p>
+    </footer>
+  );
+};

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, ImagePlus, RefreshCw } from "lucide-react";
 import { compressToJpeg, fileToCompressedBlob } from "@/lib/image";
 import { primaryBtn } from "@/components/common/ui-bits";
+import { useT } from "@/lib/i18n";
 
 export default function CameraCapture({ onCapture, allowGallery = false }) {
+  const { t } = useT();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [error, setError] = useState(null);
@@ -16,7 +18,7 @@ export default function CameraCapture({ onCapture, allowGallery = false }) {
     setError(null);
     setReady(false);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError("Camera is not available here. Open SolveNet over HTTPS on a phone with a camera.");
+      setError(t("cam.errNoApi"));
       return undefined;
     }
     navigator.mediaDevices
@@ -30,13 +32,14 @@ export default function CameraCapture({ onCapture, allowGallery = false }) {
         }
       })
       .catch((e) => {
-        setError(e?.name === "NotAllowedError" ? "Camera permission was denied. Allow camera access in your browser settings, then try again." : "No camera could be started on this device.");
+        setError(e?.name === "NotAllowedError" ? t("cam.errDenied") : t("cam.errOther"));
       });
     return () => {
       cancelled = true;
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
+    // eslint-disable-next-line
   }, [attempt]);
 
   const snap = async () => {
@@ -61,11 +64,11 @@ export default function CameraCapture({ onCapture, allowGallery = false }) {
   return (
     <div data-testid="camera-capture">
       {error ? (
-        <div data-testid="camera-error" className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-sm text-red-900">
+        <div data-testid="camera-error" className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-base text-red-900">
           <p className="font-semibold">{error}</p>
           <button type="button" data-testid="camera-retry-button" onClick={() => setAttempt((a) => a + 1)}
             className="mt-3 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-red-700 px-4 font-semibold text-red-800">
-            <RefreshCw className="h-4 w-4" /> Try camera again
+            <RefreshCw className="h-4 w-4" /> {t("cam.retry")}
           </button>
         </div>
       ) : (
@@ -75,12 +78,12 @@ export default function CameraCapture({ onCapture, allowGallery = false }) {
       )}
       {!error && (
         <button type="button" data-testid="camera-capture-button" onClick={snap} disabled={!ready || busy} className={`${primaryBtn} mt-3`}>
-          <Camera className="h-5 w-5" /> {busy ? "Processing…" : "Take photo"}
+          <Camera className="h-5 w-5" /> {busy ? t("cam.processing") : t("cam.take")}
         </button>
       )}
       {allowGallery && (
-        <label className="mt-3 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-slate-300 bg-white font-semibold text-slate-800">
-          <ImagePlus className="h-4 w-4" /> Choose from gallery
+        <label className="mt-3 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-slate-300 bg-white text-base font-semibold text-slate-800">
+          <ImagePlus className="h-5 w-5" /> {t("cam.gallery")}
           <input data-testid="gallery-input" type="file" accept="image/*" className="hidden" onChange={pickFile} />
         </label>
       )}
