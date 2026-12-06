@@ -19,3 +19,5 @@ export const errMsg = (e, fallback = "Something went wrong. Please try again.") 
   if (Array.isArray(d) && d[0]?.msg) return d[0].msg.replace(/^Value error, /, "");
   return fallback;
 };
+
+export const mediaSrc = (url) => (url ? (url.startsWith("http") ? url : `${process.env.REACT_APP_BACKEND_URL}${url}`) : null);

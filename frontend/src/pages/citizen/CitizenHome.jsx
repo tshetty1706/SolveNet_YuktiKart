@@ -1,7 +1,11 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, ClipboardList, MapPinned, ChevronRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { ComingSoon } from "@/components/common/Placeholders";
+import { api, mediaSrc } from "@/lib/api";
+import { CATEGORY_LABELS, CITIZEN_STATUS_LABELS, STATUS_LABELS } from "@/lib/civic";
+import { ComingSoon, PhotoPlaceholder } from "@/components/common/Placeholders";
 
 const BIG = [
   { to: "/citizen/report", id: "report", title: "Report an issue", sub: "Pothole, garbage, waterlogging, leak", icon: AlertTriangle, cls: "bg-red-600 hover:bg-red-700" },
@@ -11,6 +15,10 @@ const BIG = [
 
 export function CitizenHome() {
   const { user } = useAuth();
+  const [reports, setReports] = useState(null);
+  useEffect(() => {
+    api.get("/reports/mine").then((r) => setReports(r.data.items)).catch(() => setReports([]));
+  }, []);
   return (
     <div>
       <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Citizen home</p>
@@ -30,16 +38,25 @@ export function CitizenHome() {
       </div>
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4" data-testid="my-reports-section">
         <h2 className="text-lg font-semibold text-slate-900">My reports</h2>
-        <p className="mt-1 text-sm text-slate-600">Your reports will be listed here once reporting is available (later phase).</p>
+        {reports === null && <p className="mt-1 text-sm text-slate-600">Loading…</p>}
+        {reports?.length === 0 && <p data-testid="my-reports-empty" className="mt-1 text-sm text-slate-600">You have not reported anything yet.</p>}
+        <ul className="mt-2 space-y-3">
+          {reports?.map((r) => (
+            <li key={r.id} data-testid={`my-report-${r.id}`} className="flex gap-3 rounded-lg border border-slate-200 p-2">
+              {r.mediaUrl ? <img src={mediaSrc(r.mediaUrl)} alt="" className="h-16 w-16 rounded-md object-cover" /> : <PhotoPlaceholder label={r.photoLabel || "Placeholder"} className="h-16 w-16 shrink-0 !p-1 text-[8px]" />}
+              <div className="min-w-0 flex-1">
+                <p className="font-mono text-sm font-bold text-slate-900">{r.id}</p>
+                <p className="truncate text-sm text-slate-700">{CATEGORY_LABELS[r.category] || r.category} · {r.placeName}</p>
+                <p className="text-xs text-slate-500">{CITIZEN_STATUS_LABELS[r.status] || STATUS_LABELS[r.status] || r.status} · {formatDistanceToNow(new Date(r.createdAt), { addSuffix: true })}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );
 }
 
-export const ReportPlaceholder = () => (
-  <ComingSoon testid="placeholder-report" title="Report an issue" phase="Phase 2"
-    bullets={["Live in-app camera and GPS", "AI category suggestion (mock until models arrive)", "Tracking ID and in-app updates"]} backTo="/citizen" />
-);
 export const TrackPlaceholder = () => (
   <ComingSoon testid="placeholder-track" title="Track my issue" phase="a later phase"
     bullets={["Status timeline with photos", "Plain-language reasons for every decision", "How many neighbours reported the same issue"]} backTo="/citizen" />
@@ -47,8 +64,4 @@ export const TrackPlaceholder = () => (
 export const FeedPlaceholder = () => (
   <ComingSoon testid="placeholder-feed" title="Nearby feed" phase="a later phase"
     bullets={["Issues within your neighbour radius", "Confirm / not present / cannot verify buttons", "Before and after photos of fixed issues"]} backTo="/citizen" />
-);
-export const NotificationsPlaceholder = () => (
-  <ComingSoon testid="placeholder-notifications" title="Notifications" phase="a later phase"
-    bullets={["In-app updates only (no WhatsApp or SMS)", "Verification requests for nearby issues"]} backTo="/citizen" />
 );

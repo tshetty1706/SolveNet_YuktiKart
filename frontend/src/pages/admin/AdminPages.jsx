@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
-import { api } from "@/lib/api";
-import { ComingSoon } from "@/components/common/Placeholders";
+import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
-import { MockAiBadge } from "@/components/common/Badges";
-import { PRIORITY, TAB_DEFS, inTab } from "@/lib/civic";
+import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
+import { PhotoPlaceholder } from "@/components/common/Placeholders";
+import { formatDistanceToNow } from "date-fns";
+import { CATEGORY_LABELS, PRIORITY, TAB_DEFS, inTab } from "@/lib/civic";
 
 const useTickets = (version) => {
   const [data, setData] = useState(null);
@@ -29,8 +30,31 @@ export function AdminTabPage() {
         </span>
       </div>
       <p className="mb-4 text-slate-600">{def.blurb}</p>
-      <ComingSoon testid={`admin-tab-placeholder-${def.key}`} title={`${def.label} queue`} phase="Phase 2"
-        bullets={["Ticket cards with priority breakdown", "Confirm, reject, transfer and assign actions", "Every action recorded in an append-only audit log"]} />
+      <ul className="space-y-3" data-testid={`admin-tab-list-${def.key}`}>
+        {(data?.items || []).filter((t) => inTab(def, t)).map((t) => (
+          <li key={t.id} data-testid={`ticket-card-${t.id}`} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            {t.mediaUrl ? <img src={mediaSrc(t.mediaUrl)} alt="" data-testid={`ticket-thumb-${t.id}`} className="h-24 w-24 shrink-0 rounded-lg object-cover" />
+              : <PhotoPlaceholder label={t.photoLabel || "Placeholder"} className="h-24 w-24 shrink-0 !p-1 text-[9px]" />}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-bold text-slate-900">{t.id}</span>
+                <PriorityBadge level={t.priority.level} total={t.priority.total} />
+                <StatusChip status={t.status} />
+              </div>
+              <p className="mt-1 font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.placeName}</span></p>
+              <p className="text-xs text-slate-500">{t.department} · {formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</p>
+              {t.evidenceFlags?.length > 0 && (
+                <p data-testid={`ticket-flags-${t.id}`} className="mt-1 flex flex-wrap gap-1">
+                  {t.evidenceFlags.map((f) => <span key={f} className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900">{f}</span>)}
+                </p>
+              )}
+              <div className="mt-2"><AiWhy text={t.aiWhy} /></div>
+            </div>
+          </li>
+        ))}
+        {data && !data.items.some((t) => inTab(def, t)) && <li data-testid="admin-tab-empty" className="rounded-lg bg-white p-4 text-slate-600">Nothing here right now.</li>}
+      </ul>
+      <p className="mt-4 text-xs text-slate-500">Read-only list. Admin actions (confirm, reject, assign, transfer) arrive in a later phase.</p>
     </div>
   );
 }

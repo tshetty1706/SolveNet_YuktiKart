@@ -2,12 +2,15 @@ import asyncio
 import logging
 import os
 from contextlib import suppress
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
+import uuid
+
+from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.staticfiles import StaticFiles
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 from pymongo import ASCENDING, DESCENDING, GEOSPHERE, IndexModel
@@ -18,6 +21,7 @@ load_dotenv(ROOT_DIR / ".env")
 
 import ai_mock  # noqa: E402
 import config  # noqa: E402
+import report_service  # noqa: E402
 import seed  # noqa: E402
 from auth_service import AuthService  # noqa: E402
 
@@ -81,8 +85,13 @@ async def ensure_indexes() -> None:
                 logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
 
 
+UPLOADS_DIR = ROOT_DIR / "uploads"
+UPLOADS_DIR.mkdir(exist_ok=True)
+
+
 async def initial_seed() -> None:
     await ensure_indexes()
+    await report_service.ensure_counters(db)
     if await db.tickets.count_documents({}, limit=1) == 0:
         await seed.seed_all(db)
 
@@ -230,8 +239,186 @@ async def worker_tasks(worker: dict = Depends(require_role("worker"))):
     docs = await db.tickets.find(
         {"assignedWorkerId": worker.get("workerId"), "status": {"$in": ["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL"]}},
         {"_id": 0}).to_list(100)
-    docs.sort(key=lambda t: t["priority"]["total"], reverse=True)
+    docs.sort(key=lambda t: t["priority"]["total"] or 0, reverse=True)
     return {"items": [ticket_out(t) for t in docs]}
+
+
+REPORT_CATEGORIES = set(seed.DEPT)
+CATEGORY_NAMES = {"ROAD_DAMAGE": "Road damage", "SOLID_WASTE": "Solid waste", "DRAINAGE": "Drainage / waterlogging",
+                  "WATER_LEAKAGE": "Water leakage", "OTHER": "Other"}
+CITIZEN_STATUS = {"NEW": "Pending Community Verification"}
+LOCATION_SOURCES = {"gps", "pin", "simulated"}
+
+
+def media_report_out(r: dict) -> dict:
+    out = {k: v for k, v in r.items() if k not in ("_id", "location", "pHash", "mediaHash")}
+    out["lat"], out["lng"] = r["location"]["coordinates"][1], r["location"]["coordinates"][0]
+    return out
+
+
+@api.post("/reports/analyze")
+async def analyze_report_photo(photo: UploadFile = File(...), user: dict = Depends(require_role("citizen"))):
+    data = await photo.read()
+    a = report_service.analyze(data)
+    reuse_id, _ = await report_service.find_reuse(db, a["sha256"], a["pHash"])
+    route = ai_mock.mock_route(data)
+    return {
+        "blurScore": a["blurScore"], "blurMin": config.BLUR_MIN, "lowQuality": a["lowQuality"],
+        "possibleReuse": bool(reuse_id),
+        "suggestion": {"category": route["category"], "label": route["label"], "confidence": route["confidence"],
+                       "reason": route["reason"], "mock": True},
+    }
+
+
+@api.post("/reports")
+async def create_report(
+    photo: UploadFile = File(...),
+    lat: float = Form(..., ge=-90, le=90),
+    lng: float = Form(..., ge=-180, le=180),
+    accuracy: Optional[float] = Form(None, ge=0),
+    locationSource: str = Form("gps"),
+    category: str = Form(...),
+    text: str = Form(""),
+    capturedAt: Optional[str] = Form(None),
+    user: dict = Depends(require_role("citizen")),
+):
+    text = text.strip()[:500]
+    if category not in REPORT_CATEGORIES:
+        raise HTTPException(422, "Please choose a valid category.")
+    if category == "OTHER" and len(text) < 3:
+        raise HTTPException(422, "Please describe the issue when choosing 'Other'.")
+    if locationSource not in LOCATION_SOURCES:
+        raise HTTPException(422, "Unknown location source.")
+    if locationSource == "simulated" and not config.DEMO_MODE:
+        raise HTTPException(403, "Simulated location is only available in demo mode.")
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(hours=1)
+    recent = await db.reports.count_documents({"userId": user["id"], "createdAt": {"$gte": since}})
+    if recent >= config.REPORTS_PER_USER_PER_HOUR:
+        raise HTTPException(429, "You have sent a lot of reports in the last hour. Please wait a little before sending more, "
+                                 "so every report can be reviewed properly.")
+
+    data = await photo.read()
+    a = report_service.analyze(data)
+    reuse_id, reuse_d = await report_service.find_reuse(db, a["sha256"], a["pHash"])
+    orig_url, shown_url = report_service.save_media(UPLOADS_DIR, data, a["img"])
+
+    flags, reasons = [], []
+    if a["lowQuality"]:
+        flags.append("LOW_QUALITY")
+        reasons.append(f"Photo looks blurry (sharpness {a['blurScore']} < {config.BLUR_MIN}). Retake suggested; report accepted.")
+    if reuse_id:
+        flags.append("POSSIBLE_REUSED_IMAGE")
+        reasons.append(f"Photo is very similar to earlier report {reuse_id} (difference {reuse_d}). Flag only; a human decides.")
+    low_loc = locationSource != "pin" and accuracy is not None and accuracy > config.GPS_MAX_ACCURACY_M
+    if low_loc:
+        flags.append("LOW_LOCATION_CONFIDENCE")
+        reasons.append(f"GPS accuracy {round(accuracy)} m is worse than {config.GPS_MAX_ACCURACY_M} m.")
+    loc_conf = "low" if low_loc else ("medium" if locationSource == "pin" else "high")
+
+    det, route = ai_mock.mock_detect(data), ai_mock.mock_route(data)
+    ai = {
+        "detector": {"count": det["count"], "coverage": det["coverage_fraction"], "max_confidence": det["max_confidence"]},
+        "router": {"label": route["label"], "confidence": route["confidence"], "probs": route["probs"]},
+        "count": det["count"], "coverage": det["coverage_fraction"], "mock": True,
+    }
+    ward = await detect_ward(lat, lng)
+    ward_reason = f"Inside {ward} polygon (simplified demo geometry)" if ward else "Outside jurisdiction / manual selection needed"
+    dept = seed.DEPT[category]
+    cat_label = CATEGORY_NAMES[category]
+    try:
+        captured = datetime.fromisoformat(capturedAt.replace("Z", "+00:00")) if capturedAt else now
+    except ValueError:
+        captured = now
+
+    rid = f"SLV-{await report_service.next_seq(db, 'report')}"
+    tid = f"INC-{await report_service.next_seq(db, 'ticket')}"
+    point = {"type": "Point", "coordinates": [lng, lat]}
+    fusion = (f"Category chosen by citizen: {cat_label}. MOCK AI suggested {CATEGORY_NAMES[route['category']]} "
+              f"({route['confidence']}). Text/image fusion arrives in a later phase.")
+    ev_status = "FLAGGED" if flags else "OK"
+    ev_reason = " ".join(reasons) if reasons else "No evidence-quality concerns."
+    report = {
+        "id": rid, "userId": user["id"], "ticketId": tid, "createdAt": now, "capturedAt": captured,
+        "mediaUrl": shown_url, "originalUrl": orig_url, "mediaHash": a["sha256"], "pHash": a["pHash"],
+        "blurScore": a["blurScore"], "captureSource": "in_app_camera", "location": point,
+        "locationAccuracyM": accuracy, "locationSource": locationSource, "locationConfidence": loc_conf,
+        "text": text, "aiResult": ai, "textResult": None, "category": category, "fusionReason": fusion,
+        "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
+    }
+    ai_why = (f"MOCK AI: router suggests {route['label']} ({route['confidence']}); detector found {det['count']} "
+              f"object(s). Category chosen by citizen: {cat_label}.")
+    ticket = {
+        "id": tid, "categories": [category], "primaryCategory": category, "department": dept, "ward": ward,
+        "location": point, "placeName": ward or "Outside covered wards", "reportIds": [rid],
+        "evidenceReports": [{"reportId": rid, "userId": user["id"], "photoUrl": shown_url, "text": text, "timestamp": now}],
+        "otherReportsCount": 0, "status": "NEW",
+        "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
+                     "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
+        "possibleDuplicateOf": None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
+        "assignedWorkerId": None, "reporterId": user["id"], "voteSummary": {"confirms": 0, "fakes": 0},
+        "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
+        "locationConfidence": loc_conf, "aiResult": ai, "aiWhy": ai_why, "severityReason": ai_why,
+        "duplicateReason": "Duplicate check arrives in a later phase",
+        "routingReason": f"{category} → {dept} (simple category mapping; full routing arrives in a later phase)",
+        "wardReason": ward_reason, "fusionReason": fusion, "photoLabel": None, "mediaUrl": shown_url, "text": text,
+        "createdAt": now, "updatedAt": now,
+    }
+    place = ward or "outside covered wards"
+    notif = {
+        "id": str(uuid.uuid4()), "userId": user["id"], "ticketId": tid, "kind": "report_registered", "channel": "in_app",
+        "payload": {"reportId": rid, "ticketId": tid, "place": place, "category": cat_label,
+                    "text": f"Issue registered. ID {rid}. Location {place}. Category {cat_label}. "
+                            f"Status: Pending Community Verification."},
+        "createdAt": now, "readAt": None, "answeredAt": None,
+    }
+    await db.reports.insert_one(dict(report))
+    await db.tickets.insert_one(dict(ticket))
+    await db.notifications.insert_one(dict(notif))
+    await db.audit_log.insert_one({"actor": user["id"], "role": "citizen", "action": "ticket_created", "ticketId": tid,
+                                   "oldValue": None, "newValue": {"status": "NEW", "reportId": rid}, "reason": "Citizen report", "ts": now})
+    return {
+        "trackingId": rid, "ticketId": tid, "status": "NEW", "citizenStatus": CITIZEN_STATUS["NEW"],
+        "ward": ward, "wardReason": ward_reason, "category": category, "categoryLabel": cat_label,
+        "department": dept, "evidenceFlags": flags, "evidenceReason": ev_reason, "lowQuality": a["lowQuality"],
+        "locationConfidence": loc_conf, "mediaUrl": shown_url,
+        "message": "Updates will appear under Notifications in this app.",
+    }
+
+
+@api.get("/reports/mine")
+async def my_reports(user: dict = Depends(require_role("citizen"))):
+    reps = await db.reports.find({"userId": user["id"]}, {"_id": 0}).sort("createdAt", -1).limit(50).to_list(50)
+    tks = {t["id"]: t async for t in db.tickets.find({"id": {"$in": [r["ticketId"] for r in reps]}}, {"_id": 0, "id": 1, "status": 1, "placeName": 1, "primaryCategory": 1})}
+    items = []
+    for r in reps:
+        t = tks.get(r["ticketId"], {})
+        items.append({"id": r["id"], "ticketId": r["ticketId"], "createdAt": r["createdAt"], "mediaUrl": r.get("mediaUrl"),
+                      "photoLabel": r.get("photoLabel"), "text": r.get("text"), "status": t.get("status"),
+                      "placeName": t.get("placeName"), "category": t.get("primaryCategory") or r.get("category"),
+                      "evidenceFlags": r.get("evidenceFlags", [])})
+    return {"items": items}
+
+
+@api.get("/reports/{report_id}")
+async def get_report(report_id: str, user: dict = Depends(current_user)):
+    r = await db.reports.find_one({"id": report_id}, {"_id": 0})
+    if not r:
+        raise HTTPException(404, "Report not found.")
+    if user["role"] == "citizen" and r["userId"] != user["id"]:
+        raise HTTPException(404, "Report not found.")
+    if user["role"] == "worker":
+        raise HTTPException(403, "You do not have access to this screen.")
+    if user["role"] == "admin" and not await db.tickets.find_one({"id": r["ticketId"], **scope_filter(user)}, {"_id": 1}):
+        raise HTTPException(404, "Report not found in your scope.")
+    return media_report_out(r)
+
+
+@api.post("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, user: dict = Depends(current_user)):
+    res = await db.notifications.update_one({"id": notification_id, "userId": user["id"], "readAt": None},
+                                            {"$set": {"readAt": datetime.now(timezone.utc)}})
+    return {"ok": True, "updated": res.modified_count}
 
 
 @api.post("/ai/detect")
@@ -260,6 +447,7 @@ async def demo_reset(admin: dict = Depends(require_role("admin"))):
 
 
 app.include_router(api)
+app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
 app.add_middleware(
     CORSMiddleware, allow_credentials=True,
     allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),

@@ -7,8 +7,10 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import CitizenShell from "@/pages/citizen/CitizenShell";
 import {
-  CitizenHome, ReportPlaceholder, TrackPlaceholder, FeedPlaceholder, NotificationsPlaceholder,
+  CitizenHome, TrackPlaceholder, FeedPlaceholder,
 } from "@/pages/citizen/CitizenHome";
+import ReportPage from "@/pages/citizen/ReportPage";
+import NotificationsPage from "@/pages/citizen/NotificationsPage";
 import CitizenProfile from "@/pages/citizen/CitizenProfile";
 import AdminShell from "@/pages/admin/AdminShell";
 import { AdminTabPage, AdminMapPage } from "@/pages/admin/AdminPages";
@@ -25,10 +27,10 @@ function App() {
 
           <Route path="/citizen" element={<RequireRole role="citizen"><CitizenShell /></RequireRole>}>
             <Route index element={<CitizenHome />} />
-            <Route path="report" element={<ReportPlaceholder />} />
+            <Route path="report" element={<ReportPage />} />
             <Route path="track" element={<TrackPlaceholder />} />
             <Route path="feed" element={<FeedPlaceholder />} />
-            <Route path="notifications" element={<NotificationsPlaceholder />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile" element={<CitizenProfile />} />
           </Route>
 

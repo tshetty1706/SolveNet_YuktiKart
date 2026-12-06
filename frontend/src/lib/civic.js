@@ -3,10 +3,13 @@ export const PRIORITY = {
   P2: { label: "P2 High", color: "#EA580C", cls: "bg-orange-100 text-orange-900 border-orange-500" },
   P3: { label: "P3 Moderate", color: "#EAB308", cls: "bg-yellow-100 text-yellow-900 border-yellow-500" },
   P4: { label: "P4 Routine", color: "#16A34A", cls: "bg-emerald-100 text-emerald-900 border-emerald-500" },
+  UNRANKED: { label: "Not yet ranked", color: "#64748B", cls: "bg-slate-100 text-slate-700 border-slate-400" },
 };
 
+export const CITIZEN_STATUS_LABELS = { NEW: "Pending Community Verification" };
+
 export const STATUS_LABELS = {
-  NEW: "New – pending community verification",
+  NEW: "New",
   NEEDS_EVIDENCE: "Needs more evidence",
   CONFIRMED: "Confirmed – awaiting assignment",
   IN_PROGRESS: "In progress",

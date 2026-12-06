@@ -14,7 +14,7 @@ export default function CitizenShell() {
 
   useEffect(() => {
     api.get("/notifications").then((r) => setUnread(r.data.unread)).catch(() => {});
-  }, []);
+  }, [loc.pathname]);
 
   return (
     <div className="mx-auto min-h-screen max-w-md border-x border-slate-200 bg-[#F4F6F9] shadow-xl" data-testid="citizen-shell">
