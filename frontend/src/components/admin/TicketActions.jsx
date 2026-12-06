@@ -6,7 +6,7 @@ import { CATEGORY_LABELS } from "@/lib/civic";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fieldCls, primaryBtn } from "@/components/common/ui-bits";
 
-const smallBtn = "inline-flex h-11 items-center gap-1.5 rounded-lg border-2 border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50";
+const smallBtn = "inline-flex h-12 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50";
 
 export function TicketActions({ ticket, candidates, onChanged }) {
   const [mode, setMode] = useState(null);

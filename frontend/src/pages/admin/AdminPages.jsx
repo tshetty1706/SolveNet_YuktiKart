@@ -1,86 +1,119 @@
 import { useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
+import { ChevronDown, ChevronUp, Inbox } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
+import TicketDetail from "@/components/tickets/TicketDetail";
+import { TicketActions } from "@/components/admin/TicketActions";
 import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
-import { formatDistanceToNow } from "date-fns";
-import { CATEGORY_LABELS, PRIORITY, TAB_DEFS, inTab } from "@/lib/civic";
-import { TicketActions } from "@/components/admin/TicketActions";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cardCls } from "@/components/common/ui-bits";
+import { CATEGORY_LABELS, PRIORITY, TAB_DEFS, flagText, inTab } from "@/lib/civic";
+
+const EVIDENCE_LABELS = { OK: "Looks fine", FLAGGED: "Flagged", REVIEW_REQUIRED: "Needs review", TEXT_BASED: "Based on text only" };
 
 const useTickets = (version) => {
   const [data, setData] = useState(null);
   useEffect(() => {
-    api.get("/tickets").then((r) => setData(r.data)).catch(() => setData({ items: [] }));
+    api.get("/tickets").then((r) => setData(r.data)).catch(() => setData({ items: [], error: true }));
   }, [version]);
   return data;
 };
+
+function TicketCard({ t, candidates, onOpen, onChanged }) {
+  const [more, setMore] = useState(false);
+  const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
+  const open = () => onOpen(t.id);
+  return (
+    <li data-testid={`ticket-card-${t.id}`} className={`${cardCls} overflow-hidden`}>
+      <div role="button" tabIndex={0} data-testid={`ticket-open-${t.id}`} onClick={open}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && open()} className="flex cursor-pointer gap-3 p-3 hover:bg-slate-50">
+        {t.mediaUrl ? <img src={mediaSrc(t.mediaUrl)} alt="" data-testid={`ticket-thumb-${t.id}`} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+          : <PhotoPlaceholder label={t.photoLabel || "No photo"} className="h-20 w-20 shrink-0 !p-1 text-[9px]" />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-sm font-bold text-slate-900">{t.id}</span>
+            <PriorityBadge level={t.priority.level} total={t.priority.total} />
+            <span data-testid={`ticket-report-count-${t.id}`} className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">
+              {t.reportCount} {t.reportCount === 1 ? "report" : "reports"}
+            </span>
+            {t.possibleDuplicateOf && (
+              <span data-testid={`ticket-possible-dup-${t.id}`} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">Possible duplicate of {t.possibleDuplicateOf}</span>
+            )}
+          </div>
+          <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.ward || "Outside wards"}</span></p>
+          <p className="text-xs text-slate-500">{formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</p>
+          <p data-testid={`ticket-summary-${t.id}`} className="mt-0.5 truncate text-sm text-slate-700">{t.text || t.fusionReason}</p>
+          {flags.length > 0 && (
+            <p data-testid={`ticket-flags-${t.id}`} className="mt-1 flex flex-wrap gap-1">
+              {flags.map((f) => <span key={f} className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{flagText(f)}</span>)}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="border-t border-[#E2E8F0] px-3">
+        <button type="button" data-testid={`ticket-details-toggle-${t.id}`} onClick={() => setMore((m) => !m)}
+          className="flex h-12 w-full items-center justify-between text-sm font-semibold text-[#1D4ED8]">
+          <span className="inline-flex items-center gap-2"><StatusChip status={t.status} /> Details</span>
+          {more ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+        {more && (
+          <div data-testid={`ticket-details-${t.id}`} className="space-y-2 pb-3">
+            <AiWhy text={t.aiWhy} mock={t.mock} seeded={t.seeded} />
+            <div data-testid={`ticket-fusion-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
+              <p className="mb-0.5 font-semibold text-slate-600">How the category was decided{t.fusionConsistency ? ` (${t.fusionConsistency})` : ""}</p>{t.fusionReason}
+            </div>
+            <div data-testid={`ticket-evidence-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
+              <p className="mb-0.5 font-semibold text-slate-600">Photo and location checks: {EVIDENCE_LABELS[t.evidenceStatus] || t.evidenceStatus}</p>
+              {t.evidenceReason || "No concerns recorded."}{t.captureSource ? ` Photo source: ${t.captureSource.replace(/_/g, " ")}.` : ""}
+            </div>
+            <div data-testid={`ticket-duplicate-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
+              <p className="mb-0.5 font-semibold text-slate-600">Similar reports</p>{t.duplicateReason}
+              {t.reports.length > 1 && (
+                <ul className="mt-1 list-disc pl-4 text-slate-700" data-testid={`ticket-child-reports-${t.id}`}>
+                  {t.reports.map((r) => <li key={r.reportId}>{r.reportId}{r.duplicateReason ? ` – ${r.duplicateReason}` : " – first report"}</li>)}
+                </ul>
+              )}
+            </div>
+            <TicketActions ticket={t} candidates={candidates} onChanged={onChanged} />
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
 
 export function AdminTabPage() {
   const { tab } = useParams();
   const { version } = useOutletContext();
   const [bump, setBump] = useState(0);
+  const [openId, setOpenId] = useState(null);
   const data = useTickets(`${version}-${bump}`);
   const def = TAB_DEFS.find((t) => t.key === tab) || TAB_DEFS[0];
-  const count = data ? data.items.filter((t) => inTab(def, t)).length : null;
+  const list = (data?.items || []).filter((t) => inTab(def, t));
+  const candidatesFor = (t) => (data?.items || []).filter((c) => c.id !== t.id && !c.status.startsWith("VERIFIED") && c.status !== "CLOSED_INVALID");
   return (
     <div>
-      <div className="mb-4 flex items-baseline gap-3">
+      <div className="mb-2 flex items-baseline gap-3">
         <h1 className="text-2xl font-bold text-slate-900">{def.label}</h1>
-        <span data-testid={`admin-tab-count-${def.key}`} className="rounded-full bg-[#0D2C54] px-3 py-0.5 font-mono text-sm font-bold text-white">
-          {count ?? "…"}
-        </span>
+        <span data-testid={`admin-tab-count-${def.key}`} className="rounded-full bg-[#1D4ED8] px-3 py-0.5 text-sm font-bold text-white">{data ? list.length : "…"}</span>
       </div>
       <p className="mb-4 text-slate-600">{def.blurb}</p>
-      <ul className="space-y-3" data-testid={`admin-tab-list-${def.key}`}>
-        {(data?.items || []).filter((t) => inTab(def, t)).map((t) => (
-          <li key={t.id} data-testid={`ticket-card-${t.id}`} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-            {t.mediaUrl ? <img src={mediaSrc(t.mediaUrl)} alt="" data-testid={`ticket-thumb-${t.id}`} className="h-24 w-24 shrink-0 rounded-lg object-cover" />
-              : <PhotoPlaceholder label={t.photoLabel || "Placeholder"} className="h-24 w-24 shrink-0 !p-1 text-[9px]" />}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-sm font-bold text-slate-900">{t.id}</span>
-                <PriorityBadge level={t.priority.level} total={t.priority.total} />
-                <StatusChip status={t.status} />
-                <span data-testid={`ticket-report-count-${t.id}`} className="rounded-full bg-blue-100 px-2 py-0.5 font-mono text-xs font-bold text-blue-900">
-                  {t.reportCount} {t.reportCount === 1 ? "report" : "reports"}
-                </span>
-                {t.possibleDuplicateOf && (
-                  <span data-testid={`ticket-possible-dup-${t.id}`} className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-xs font-bold text-amber-900">
-                    Possible duplicate of {t.possibleDuplicateOf}
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.placeName}</span></p>
-              <p className="text-xs text-slate-500">{t.department} · {formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</p>
-              {t.evidenceFlags?.length > 0 && (
-                <p data-testid={`ticket-flags-${t.id}`} className="mt-1 flex flex-wrap gap-1">
-                  {t.evidenceFlags.map((f) => <span key={f} className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900">{f}</span>)}
-                </p>
-              )}
-              <div className="mt-2"><AiWhy text={t.aiWhy} mock={t.mock} /></div>
-              <div data-testid={`ticket-duplicate-${t.id}`} className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
-                <span className="font-mono font-semibold uppercase text-slate-500">Duplicate check: </span>{t.duplicateReason}
-                {t.reports.length > 1 && (
-                  <ul className="mt-1 list-disc pl-4 text-slate-700" data-testid={`ticket-child-reports-${t.id}`}>
-                    {t.reports.map((r) => <li key={r.reportId}><span className="font-mono">{r.reportId}</span>{r.duplicateReason ? ` – ${r.duplicateReason}` : " – first report"}</li>)}
-                  </ul>
-                )}
-              </div>
-              <div data-testid={`ticket-fusion-${t.id}`} className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
-                <span className="font-mono font-semibold uppercase text-slate-500">Category check{t.fusionConsistency ? ` · ${t.fusionConsistency}` : ""}: </span>{t.fusionReason}
-              </div>
-              <div data-testid={`ticket-evidence-${t.id}`} className="mt-1 text-xs text-slate-600">
-                <span className="font-mono font-semibold uppercase text-slate-500">Evidence {t.evidenceStatus}: </span>{t.evidenceReason || "—"}
-                {t.captureSource ? ` · captured via ${t.captureSource}` : ""}
-              </div>
-              <TicketActions ticket={t} candidates={data.items.filter((c) => c.id !== t.id && !c.status.startsWith("VERIFIED") && c.status !== "CLOSED_INVALID")} onChanged={() => setBump((b) => b + 1)} />
-            </div>
-          </li>
-        ))}
-        {data && !data.items.some((t) => inTab(def, t)) && <li data-testid="admin-tab-empty" className="rounded-lg bg-white p-4 text-slate-600">Nothing here right now.</li>}
+      {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
+      {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
+      <ul className="grid gap-3 lg:grid-cols-2" data-testid={`admin-tab-list-${def.key}`}>
+        {list.map((t) => <TicketCard key={t.id} t={t} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
       </ul>
-      <p className="mt-4 text-xs text-slate-500">Read-only list. Admin actions (confirm, reject, assign, transfer) arrive in a later phase.</p>
+      {data && !data.error && list.length === 0 && (
+        <div data-testid="admin-tab-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center text-slate-600`}>
+          <Inbox className="h-8 w-8 text-slate-400" />
+          <p className="font-semibold text-slate-800">Nothing here right now</p>
+          <p className="text-sm">New tickets will show up here as citizens report issues.</p>
+        </div>
+      )}
+      <TicketDetail open={!!openId} onClose={() => setOpenId(null)} mode="admin" id={openId} />
     </div>
   );
 }
@@ -94,11 +127,11 @@ export function AdminMapPage() {
     <div data-testid="admin-map-page">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-slate-900">Ticket map</h1>
-        <span data-testid="map-ticket-count" className="rounded-full bg-[#0D2C54] px-3 py-0.5 font-mono text-sm font-bold text-white">
+        <span data-testid="map-ticket-count" className="rounded-full bg-[#1D4ED8] px-3 py-0.5 text-sm font-bold text-white">
           {data ? `${items.length} tickets` : "loading…"}
         </span>
         {items.some((t) => t.mock) && <MockAiBadge />}
-        {items.some((t) => t.mock) && <span className="text-sm text-slate-600">Tickets marked MOCK AI use mocked AI output.</span>}
+        {items.some((t) => t.mock) && <span className="text-sm text-slate-600">The AI models are missing, so some results are mocked.</span>}
       </div>
       <div className="mb-3 flex flex-wrap gap-2" data-testid="map-legend">
         {Object.entries(PRIORITY).map(([k, v]) => (

@@ -11,7 +11,7 @@ const icon = L.divIcon({
   iconAnchor: [10, 10],
 });
 
-function MiniMap({ lat, lng, accuracy }) {
+export function MiniMap({ lat, lng, accuracy }) {
   const el = useRef(null);
   const st = useRef({});
 

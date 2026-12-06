@@ -1,31 +1,35 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
     margin: 0;
-    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #F8FAFC;
+    color: #0F172A;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 code, .font-mono {
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Inter", sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 h1, h2, h3, h4, .font-display {
-    font-family: "Outfit", "IBM Plex Sans", sans-serif;
+    font-family: "Inter", sans-serif;
+    letter-spacing: -0.01em;
 }
 
 @layer base {
     :root {
-        --background: 210 27% 97%;
-        --foreground: 215 40% 11%;
+        --background: 210 40% 98%;
+        --foreground: 222 47% 11%;
         --card: 0 0% 100%;
         --card-foreground: 0 0% 3.9%;
         --popover: 0 0% 100%;
         --popover-foreground: 0 0% 3.9%;
-        --primary: 213 78% 19%;
+        --primary: 224 76% 48%;
         --primary-foreground: 0 0% 100%;
         --secondary: 0 0% 96.1%;
         --secondary-foreground: 0 0% 9%;
@@ -35,7 +39,7 @@ h1, h2, h3, h4, .font-display {
         --accent-foreground: 0 0% 9%;
         --destructive: 0 84.2% 60.2%;
         --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
+        --border: 214 32% 91%;
         --input: 0 0% 89.8%;
         --ring: 221 83% 53%;
         --chart-1: 12 76% 61%;

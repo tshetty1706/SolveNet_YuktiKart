@@ -36,8 +36,8 @@ export default function AdminShell() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9]" data-testid="admin-shell">
-      <header className="bg-[#0D2C54] text-white shadow-md">
+    <div className="min-h-screen bg-[#F8FAFC]" data-testid="admin-shell">
+      <header className="bg-[#1D4ED8] text-white shadow-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-4">
             <Logo light />
@@ -47,7 +47,7 @@ export default function AdminShell() {
             {demoOn && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <button data-testid="admin-reset-demo-button" className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/40 px-3 text-sm font-semibold hover:bg-white/10">
+                  <button data-testid="admin-reset-demo-button" className="inline-flex h-12 items-center gap-2 rounded-lg border border-white/40 px-3 text-sm font-semibold hover:bg-white/10">
                     <RotateCcw className="h-4 w-4" /> Reset demo
                   </button>
                 </AlertDialogTrigger>
@@ -63,7 +63,7 @@ export default function AdminShell() {
                 </AlertDialogContent>
               </AlertDialog>
             )}
-            <button data-testid="logout-button" onClick={() => { logout(); nav("/"); }} className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-white/10">
+            <button data-testid="logout-button" onClick={() => { logout(); nav("/"); }} className="inline-flex h-12 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-white/10">
               <LogOut className="h-4 w-4" /> Log out
             </button>
           </div>

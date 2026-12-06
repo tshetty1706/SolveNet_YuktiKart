@@ -1,7 +1,7 @@
 export const PRIORITY = {
   P1: { label: "P1 Critical", color: "#DC2626", cls: "bg-red-100 text-red-800 border-red-500" },
   P2: { label: "P2 High", color: "#EA580C", cls: "bg-orange-100 text-orange-900 border-orange-500" },
-  P3: { label: "P3 Moderate", color: "#EAB308", cls: "bg-yellow-100 text-yellow-900 border-yellow-500" },
+  P3: { label: "P3 Moderate", color: "#CA8A04", cls: "bg-yellow-100 text-yellow-900 border-yellow-500" },
   P4: { label: "P4 Routine", color: "#16A34A", cls: "bg-emerald-100 text-emerald-900 border-emerald-500" },
   UNRANKED: { label: "Not yet ranked", color: "#64748B", cls: "bg-slate-100 text-slate-700 border-slate-400" },
 };
@@ -53,3 +53,41 @@ export const TAB_DEFS = [
 
 export const inTab = (tab, t) =>
   tab.key === "review" ? t.flaggedForReview || t.evidenceStatus === "REVIEW_REQUIRED" : tab.statuses.includes(t.status);
+
+export const FRIENDLY_STATUS = {
+  NEW: "Pending Community Verification",
+  NEEDS_EVIDENCE: "Needs more evidence",
+  CONFIRMED: "Confirmed by an officer",
+  IN_PROGRESS: "Being fixed",
+  PENDING_CLOSURE_APPROVAL: "Fix submitted, being checked",
+  PENDING_VERIFICATION: "Waiting for neighbours to verify",
+  VERIFIED_CLOSED: "Fixed",
+  VERIFIED_BY_REPORTER: "Fixed, confirmed by the reporter",
+  VERIFIED_BY_NEIGHBOURS: "Fixed, confirmed by neighbours",
+  VERIFIED_BY_ADMIN: "Fixed, confirmed by an officer",
+  DISPUTED: "Fix disputed",
+  REJECTED: "Fix was not accepted",
+  INCONCLUSIVE: "Could not be settled",
+  CLOSED_INVALID: "Closed, not a valid report",
+  MERGED: "Merged with a similar report",
+};
+
+export const FLAG_TEXT = {
+  LOW_QUALITY: "Photo is blurry",
+  POSSIBLE_REUSED_IMAGE: "Photo looks like an earlier report",
+  LOW_LOCATION_CONFIDENCE: "GPS signal was weak",
+  REVIEW_REQUIRED: "Needs a second look",
+};
+
+export const flagText = (f) => FLAG_TEXT[f] || f.toLowerCase().replace(/_/g, " ");
+
+export const TIMELINE = ["Reported", "Confirmed", "In progress", "Fixed"];
+
+export const timelineIndex = (s) => {
+  if (s.startsWith("VERIFIED")) return 3;
+  if (["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL", "PENDING_VERIFICATION", "DISPUTED", "REJECTED", "INCONCLUSIVE"].includes(s)) return 2;
+  if (s === "CONFIRMED") return 1;
+  return 0;
+};
+
+export const SOURCE_NAMES = { gps: "GPS", pin: "Map pin", simulated: "Simulated", seeded: "Demo data" };

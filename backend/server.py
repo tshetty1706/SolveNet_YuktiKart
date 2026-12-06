@@ -148,7 +148,8 @@ def ticket_out(tk: dict) -> dict:
     out = {k: v for k, v in tk.items() if k not in ("_id", "location", "reporterId", "evidenceReports")}
     out["lat"], out["lng"] = loc[1], loc[0]
     out["reportCount"] = 1 + int(tk.get("otherReportsCount") or 0)
-    out["reports"] = [{k: e.get(k) for k in ("reportId", "photoUrl", "text", "timestamp", "duplicateReason", "distanceM")}
+    out["seeded"] = bool(tk.get("aiResult", {}).get("seeded"))
+    out["reports"] = [{k: e.get(k) for k in ("reportId", "photoUrl", "photoLabel", "text", "timestamp", "duplicateReason", "distanceM")}
                       for e in (tk.get("evidenceReports") or [])[:30]]
     out["mock"] = bool(tk.get("aiResult", {}).get("mock", True))
     return out
@@ -550,6 +551,18 @@ async def create_report(
     }
 
 
+@api.get("/tracking/{report_id}")
+async def track_report(report_id: str, user: dict = Depends(require_role("citizen"))):
+    r = await db.reports.find_one({"id": report_id.strip().upper(), "userId": user["id"]}, {"_id": 0})
+    if not r:
+        raise HTTPException(404, "We could not find a report with that tracking ID on your account.")
+    tk = await db.tickets.find_one({"id": r["ticketId"]}, {"_id": 0})
+    if not tk:
+        raise HTTPException(404, "This report has no ticket yet.")
+    notes = await db.notifications.find({"userId": user["id"], "ticketId": tk["id"]}, {"_id": 0}).sort("createdAt", -1).limit(20).to_list(20)
+    return {"ticket": ticket_out(tk), "report": media_report_out(r), "notifications": notes}
+
+
 @api.get("/reports/mine")
 async def my_reports(user: dict = Depends(require_role("citizen"))):
     reps = await db.reports.find({"userId": user["id"]}, {"_id": 0}).sort("createdAt", -1).limit(50).to_list(50)
@@ -612,6 +625,7 @@ async def demo_reset(admin: dict = Depends(require_role("admin"))):
 
 app.include_router(api)
 app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
+app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")
 app.add_middleware(
     CORSMiddleware, allow_credentials=True,
     allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { homeFor, useAuth } from "@/context/AuthContext";
+import { Footer } from "@/components/common/Footer";
 import { Logo, fieldCls, primaryBtn } from "@/components/common/ui-bits";
 
 const ROLE_STYLE = {
@@ -40,7 +41,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9]">
+    <div className="min-h-screen bg-[#F8FAFC]">
       <div className="mx-auto max-w-md px-5 py-6">
         <Link to="/" data-testid="login-logo-link"><Logo /></Link>
         <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-900">Log in</h1>
@@ -80,6 +81,7 @@ export default function Login() {
           </section>
         )}
       </div>
+      <Footer />
     </div>
   );
 }

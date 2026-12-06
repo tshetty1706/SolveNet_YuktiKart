@@ -54,3 +54,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - `backend/dedupe.py`: nearest open same-category ticket ≤30 m → child report on that ticket (evidenceReports + duplicateReason); >30–60 m → new ticket with possibleDuplicateOf; else new ticket. pHash not used for matching.
 - Admin `POST /api/tickets/{id}/merge` and `/split` (mandatory reason, audit log, nothing deleted; merged tickets get status MERGED + mergedInto and leave lists/map). Ticket cards + map popup show "N reports", duplicate reason, child reports, Merge/Split dialogs.
 - Not built: ward/routing logic (Phase 6)
+
+## UI + detail-view pass (2026-12)
+- Shared `components/tickets/TicketDetail.jsx` (modal on desktop / full-screen sheet on mobile) used by citizen My reports, Track my issue (/citizen/track) and admin cards; read-only `GET /api/tracking/{reportId}` added for the citizen view
+- Compact admin cards with expandable Details (AI/evidence/duplicates/Merge/Split); friendly labels; Inter font + new design tokens (#1D4ED8/#1E3A8A, #F8FAFC, P3 #CA8A04); bottom tab bars for citizen and worker; skeletons/empty/error states
+- Real seed photos in /app/seed_images served at /api/seed-images; seeded tickets labelled "Seeded demo values" (MOCK AI badge only when models are missing); landing wording + footer updated

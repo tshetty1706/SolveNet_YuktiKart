@@ -217,7 +217,7 @@ export default function ReportPage() {
             <div className="flex flex-wrap gap-2" data-testid="category-chips">
               {CATS.map((c) => (
                 <button key={c} type="button" data-testid={`report-category-${c}`} onClick={() => { if (c !== category) setText(""); setCategory(c); }}
-                  className={`min-h-[48px] rounded-full border-2 px-4 text-sm font-semibold transition-colors ${category === c ? "border-[#0D2C54] bg-[#0D2C54] text-white" : "border-slate-300 bg-white text-slate-800"}`}>
+                  className={`min-h-[48px] rounded-full border-2 px-4 text-sm font-semibold transition-colors ${category === c ? "border-[#1D4ED8] bg-[#1D4ED8] text-white" : "border-slate-300 bg-white text-slate-800"}`}>
                   {CATEGORY_LABELS[c]}
                   {analysis.data?.suggestion.category === c && <span className="ml-1 text-xs opacity-80">· suggested</span>}
                 </button>
@@ -248,7 +248,7 @@ export default function ReportPage() {
                 </p>
                 <HomePinPicker value={pin} onChange={(p) => { setPin(p); setPinConfirmed(false); }} />
                 <button type="button" data-testid="pin-confirm-button" disabled={!pin || pinConfirmed} onClick={() => setPinConfirmed(true)}
-                  className="mt-2 h-12 w-full rounded-lg bg-[#0D2C54] px-4 text-sm font-semibold text-white disabled:opacity-60">
+                  className="mt-2 h-12 w-full rounded-lg bg-[#1D4ED8] px-4 text-sm font-semibold text-white disabled:opacity-60">
                   {pinConfirmed ? "Pin confirmed" : "Confirm this pin location"}
                 </button>
               </div>

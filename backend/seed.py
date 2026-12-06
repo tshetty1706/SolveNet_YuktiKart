@@ -1,5 +1,6 @@
 """Demo seed data (brief section 12). Upsert-only: nothing is ever hard-deleted."""
 import logging
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -8,6 +9,13 @@ import config
 from geo import CENTRE, haversine_m, offset, point, rect_polygon
 
 log = logging.getLogger(__name__)
+
+SEED_IMG_DIR = Path(__file__).resolve().parent.parent / "seed_images"
+SEED_PHOTOS = {
+    1001: "pothole_single_1.jpg", 1003: "pothole_cluster_1.jpg", 1005: "pothole_cluster_3.jpg", 1006: "pothole_single_2.jpg",
+    1007: "pothole_single_3.jpg", 1008: "pothole_single_4.jpg", 1009: "pothole_single_1.jpg", 1012: "pothole_single_2.jpg",
+    1013: "pothole_cluster_2.jpg", 1004: "garbage_1.jpg", 1010: "garbage_2.jpg", 1014: "garbage_3.jpg", 1011: "waterlogging_1.jpg",
+}
 
 DEPT = {
     "ROAD_DAMAGE": "Roads & Traffic",
@@ -222,16 +230,16 @@ def build_docs():
         det = t["det"]
         if det:
             ai = {"detector": {"count": det[0], "coverage": det[1], "max_confidence": det[2]},
-                  "router": None, "count": det[0], "coverage": det[1], "mock": True}
+                  "router": None, "count": det[0], "coverage": det[1], "mock": False, "seeded": True}
         elif t.get("router"):
             ai = {"detector": None, "router": {"label": t["router"][0], "confidence": t["router"][1]},
-                  "count": 0, "coverage": 0, "mock": True}
+                  "count": 0, "coverage": 0, "mock": False, "seeded": True}
         else:
-            ai = {"detector": None, "router": None, "count": 0, "coverage": 0, "mock": True}
+            ai = {"detector": None, "router": None, "count": 0, "coverage": 0, "mock": False, "seeded": True}
         if det and t.get("router"):
             ai["router"] = {"label": t["router"][0], "confidence": t["router"][1]}
         reasons = [pr["breakdown"][0]["reason"]]
-        why = f"MOCK AI: {reasons[0]}. {pr['reason']}."
+        why = f"Seeded demo values: {reasons[0]}. {pr['reason']}."
         if t.get("conflict"):
             fusion = "TEXT_IMAGE_CATEGORY_CONFLICT: text says drainage but detector found >=2 potholes at >=0.85"
             ev_status = "REVIEW_REQUIRED"
@@ -242,20 +250,23 @@ def build_docs():
             fusion = "Full Agreement: text and image agree"
             ev_status = "OK"
         dept = DEPT[t["cat"]]
+        photo = SEED_PHOTOS.get(t["n"])
+        photo_url = f"/api/seed-images/{photo}" if photo and (SEED_IMG_DIR / photo).is_file() else None
+        photo_label = None if photo_url else f"Placeholder – {label}"
         reports.append({
             "id": rid, "userId": reporter["id"], "ticketId": tid, "createdAt": created, "capturedAt": created,
-            "mediaUrl": None, "photoLabel": f"Placeholder – {label}", "mediaHash": None, "pHash": None, "blurScore": None,
+            "mediaUrl": photo_url, "photoLabel": photo_label, "mediaHash": None, "pHash": None, "blurScore": None,
             "captureSource": "seeded", "location": point(lat, lng), "locationAccuracyM": 12, "locationSource": "simulated",
             "text": t["text"], "aiResult": ai,
             "textResult": {"categories": t.get("cats", [t["cat"]]), "urgency": t["urg"], "flags": []},
             "fusionReason": fusion, "evidenceStatus": ev_status,
-            "evidenceReason": "Seeded demo data with MOCK detections", "demo": True})
+            "evidenceReason": "Seeded demo values", "demo": True})
         status = t["status"]
         tk = {
             "id": tid, "categories": t.get("cats", [t["cat"]]), "primaryCategory": t["cat"], "department": dept,
             "ward": ward, "location": point(lat, lng), "placeName": place, "reportIds": [rid],
-            "evidenceReports": [{"reportId": rid, "userId": reporter["id"], "photoUrl": None,
-                                 "photoLabel": f"Placeholder – {label}", "text": t["text"], "timestamp": created}],
+            "evidenceReports": [{"reportId": rid, "userId": reporter["id"], "photoUrl": photo_url,
+                                 "photoLabel": photo_label, "text": t["text"], "timestamp": created}],
             "otherReportsCount": t["extra"], "status": status, "priority": pr, "possibleDuplicateOf": None,
             "flaggedForReview": bool(t.get("review")), "hiddenFromFeed": False, "reviewDecision": None,
             "assignedWorkerId": t.get("worker"), "reporterId": reporter["id"],
@@ -263,7 +274,7 @@ def build_docs():
             "evidenceStatus": ev_status, "aiResult": ai, "aiWhy": why,
             "severityReason": reasons[0], "duplicateReason": "No open same-category ticket within 30 m",
             "routingReason": f"{t['cat']} routes to {dept}", "wardReason": f"Inside {ward} polygon (simplified demo geometry)",
-            "fusionReason": fusion, "photoLabel": f"Placeholder – {label}", "text": t["text"],
+            "fusionReason": fusion, "photoLabel": photo_label, "mediaUrl": photo_url, "text": t["text"],
             "createdAt": created, "updatedAt": now - timedelta(hours=max(1, t["hrs"] // 3)), "demo": True,
         }
         if t.get("fixed_days"):

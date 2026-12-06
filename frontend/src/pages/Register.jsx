@@ -7,6 +7,7 @@ import { homeFor, useAuth } from "@/context/AuthContext";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import HomePinPicker from "@/components/maps/HomePinPicker";
+import { Footer } from "@/components/common/Footer";
 import { Logo, fieldCls, primaryBtn } from "@/components/common/ui-bits";
 
 export const CONSENT_TEXT =
@@ -58,7 +59,7 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9]">
+    <div className="min-h-screen bg-[#F8FAFC]">
       <div className="mx-auto max-w-md px-5 py-6">
         <Link to="/" data-testid="register-logo-link"><Logo /></Link>
         <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-slate-900">Create citizen account</h1>
@@ -99,6 +100,7 @@ export default function Register() {
           Already registered? <Link to="/login" data-testid="register-login-link" className="font-semibold text-blue-700 underline">Log in</Link>
         </p>
       </div>
+      <Footer />
     </div>
   );
 }
