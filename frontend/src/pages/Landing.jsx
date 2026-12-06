@@ -1,0 +1,67 @@
+import { Link } from "react-router-dom";
+import { Camera, ScanSearch, UserCheck, LogIn, UserPlus } from "lucide-react";
+import { Logo, primaryBtn, outlineBtn } from "@/components/common/ui-bits";
+
+const STEPS = [
+  { n: "01", icon: Camera, title: "Snap & locate", desc: "Photo and GPS from your phone place the issue on the map and in the right ward." },
+  { n: "02", icon: ScanSearch, title: "Triage & route", desc: "Reports are checked, de-duplicated, routed to the right department and ranked by priority. In this demo the AI is a clearly marked mock." },
+  { n: "03", icon: UserCheck, title: "Human decides, you verify", desc: "An officer confirms and assigns the fix. Neighbours then verify the repair before the ticket closes." },
+];
+
+export default function Landing() {
+  return (
+    <div className="min-h-screen bg-[#F4F6F9]">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+        <Logo />
+        <Link to="/login" data-testid="landing-header-login" className="text-sm font-semibold text-[#0D2C54] underline-offset-4 hover:underline">
+          Log in
+        </Link>
+      </header>
+
+      <section className="mx-auto grid max-w-5xl gap-8 px-5 pb-10 pt-6 md:grid-cols-2 md:items-center">
+        <div className="sn-rise">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Kalyan · Thane · Mumbai · Dombivli</p>
+          <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+            Civic complaints, triaged and verified.
+          </h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-slate-700">
+            SolveNet sits after complaint intake: it turns citizen reports into verified, geo-routed, priority-ranked incidents. A human officer decides. Neighbours verify the fix.
+          </p>
+          <div className="mt-6 flex max-w-sm flex-col gap-3">
+            <Link to="/register" data-testid="landing-register-button" className={primaryBtn}>
+              <UserPlus className="h-5 w-5" /> Register as a citizen
+            </Link>
+            <Link to="/login" data-testid="landing-login-button" className={outlineBtn}>
+              <LogIn className="h-5 w-5" /> Log in
+            </Link>
+          </div>
+        </div>
+        <img
+          src="https://images.unsplash.com/photo-1566552881560-0be862a7c445?crop=entropy&cs=srgb&fm=jpg&q=70&w=900"
+          alt="City street in Mumbai"
+          className="h-64 w-full rounded-2xl object-cover shadow-lg md:h-80 sn-rise"
+          style={{ animationDelay: "120ms" }}
+        />
+      </section>
+
+      <section className="mx-auto max-w-5xl px-5 pb-10" data-testid="explainer-steps">
+        <h2 className="mb-4 text-2xl font-bold text-slate-900">How it works</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <div key={s.n} data-testid={`explainer-step-${s.n}`} className="sn-rise rounded-xl border border-slate-200 bg-white p-5 shadow-sm" style={{ animationDelay: `${i * 100}ms` }}>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-sm font-bold text-blue-700">{s.n}</span>
+                <s.icon className="h-6 w-6 text-[#0D2C54]" />
+              </div>
+              <h3 className="mt-3 text-xl font-semibold text-slate-900">{s.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-6 text-xs text-slate-500">
+          Prototype with demo data. Accounts use phone + password and are not OTP-verified yet. Reports are "Ready for Authority Review" – nothing is submitted to any government system.
+        </p>
+      </section>
+    </div>
+  );
+}

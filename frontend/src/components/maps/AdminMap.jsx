@@ -1,0 +1,62 @@
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import { PRIORITY, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/civic";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const popupHtml = (t) => {
+  const p = PRIORITY[t.priority.level];
+  return `
+  <div data-testid="map-popup-${esc(t.id)}">
+    <div class="font-mono text-xs font-bold text-slate-500" data-testid="popup-id">${esc(t.id)}</div>
+    <div class="mt-0.5 text-base font-bold text-slate-900" data-testid="popup-category">${esc(CATEGORY_LABELS[t.primaryCategory] || t.primaryCategory)}</div>
+    <div class="mt-0.5 text-xs text-slate-600">${esc(t.placeName)}</div>
+    <div class="mt-2 flex flex-wrap gap-1.5">
+      <span class="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800" data-testid="popup-status">${esc(STATUS_LABELS[t.status] || t.status)}</span>
+      <span class="rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${p.cls}" data-testid="popup-priority">${esc(p.label)} · ${t.priority.total}/100</span>
+    </div>
+    <div class="mt-2 border-l-4 border-violet-600 bg-violet-50 p-2 text-xs leading-snug text-slate-800" data-testid="popup-ai-why">
+      <span class="mb-1 inline-block rounded border border-violet-400 bg-violet-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-violet-100" data-testid="popup-mock-ai-badge">MOCK AI</span>
+      <div>${esc(t.aiWhy)}</div>
+      ${t.priority.safetyRule ? `<div class="mt-1 font-semibold text-red-700">Safety rule: ${esc(t.priority.safetyRule)}</div>` : ""}
+    </div>
+  </div>`;
+};
+
+export default function AdminMap({ tickets }) {
+  const el = useRef(null);
+  const mapRef = useRef(null);
+  const layerRef = useRef(null);
+
+  useEffect(() => {
+    const map = L.map(el.current, { zoomControl: true }).setView([19.2402, 73.15], 15);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+    layerRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    return () => map.remove();
+  }, []);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    const map = mapRef.current;
+    if (!layer || !map) return;
+    layer.clearLayers();
+    tickets.forEach((t) => {
+      const color = PRIORITY[t.priority.level].color;
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="sn-pin" data-testid="map-marker-${t.id}" data-priority="${t.priority.level}" style="width:26px;height:26px;background:${color}"></div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+        popupAnchor: [0, -14],
+      });
+      L.marker([t.lat, t.lng], { icon, title: t.id }).bindPopup(popupHtml(t), { className: "sn-popup", maxWidth: 300 }).addTo(layer);
+    });
+    if (tickets.length) map.fitBounds(L.latLngBounds(tickets.map((t) => [t.lat, t.lng])).pad(0.2), { maxZoom: 16 });
+  }, [tickets]);
+
+  return <div ref={el} data-testid="admin-map" className="h-[68vh] min-h-[420px] w-full rounded-xl border-2 border-slate-300" />;
+}

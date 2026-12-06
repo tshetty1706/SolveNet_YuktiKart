@@ -1,0 +1,51 @@
+export const PRIORITY = {
+  P1: { label: "P1 Critical", color: "#DC2626", cls: "bg-red-100 text-red-800 border-red-500" },
+  P2: { label: "P2 High", color: "#EA580C", cls: "bg-orange-100 text-orange-900 border-orange-500" },
+  P3: { label: "P3 Moderate", color: "#D97706", cls: "bg-amber-100 text-amber-900 border-amber-500" },
+  P4: { label: "P4 Routine", color: "#16A34A", cls: "bg-emerald-100 text-emerald-900 border-emerald-500" },
+};
+
+export const STATUS_LABELS = {
+  NEW: "New – pending community verification",
+  NEEDS_EVIDENCE: "Needs more evidence",
+  CONFIRMED: "Confirmed – awaiting assignment",
+  IN_PROGRESS: "In progress",
+  PENDING_CLOSURE_APPROVAL: "Pending closure approval",
+  PENDING_VERIFICATION: "Pending verification",
+  VERIFIED_CLOSED: "Fixed – verified closed",
+  VERIFIED_BY_REPORTER: "Fixed – verified by reporter",
+  VERIFIED_BY_NEIGHBOURS: "Fixed – verified by neighbours",
+  VERIFIED_BY_ADMIN: "Fixed – verified by admin",
+  DISPUTED: "Disputed",
+  REJECTED: "Closure rejected",
+  INCONCLUSIVE: "Inconclusive",
+  CLOSED_INVALID: "Closed – invalid",
+};
+
+export const statusClass = (s) => {
+  if (["IN_PROGRESS"].includes(s)) return "bg-blue-100 text-blue-900 border-blue-300";
+  if (["PENDING_CLOSURE_APPROVAL", "PENDING_VERIFICATION"].includes(s)) return "bg-purple-100 text-purple-900 border-purple-300";
+  if (["DISPUTED", "REJECTED", "INCONCLUSIVE"].includes(s)) return "bg-rose-100 text-rose-900 border-rose-300";
+  if (s.startsWith("VERIFIED")) return "bg-emerald-100 text-emerald-900 border-emerald-300";
+  if (s === "CLOSED_INVALID") return "bg-slate-200 text-slate-700 border-slate-400";
+  return "bg-slate-100 text-slate-800 border-slate-300";
+};
+
+export const CATEGORY_LABELS = {
+  ROAD_DAMAGE: "Road damage",
+  SOLID_WASTE: "Solid waste",
+  DRAINAGE: "Drainage / waterlogging",
+  WATER_LEAKAGE: "Water leakage",
+  OTHER: "Other",
+};
+
+export const TAB_DEFS = [
+  { key: "new", label: "New / Unassigned", statuses: ["NEW", "NEEDS_EVIDENCE", "CONFIRMED"], blurb: "Fresh tickets waiting for an admin to confirm and assign a worker." },
+  { key: "in-progress", label: "In Progress", statuses: ["IN_PROGRESS"], blurb: "Tickets a worker is currently fixing." },
+  { key: "pending-closure", label: "Pending Closure Approval", statuses: ["PENDING_CLOSURE_APPROVAL"], blurb: "Workers' closure photos waiting for admin approval." },
+  { key: "escalated", label: "Escalated", statuses: ["DISPUTED", "REJECTED", "INCONCLUSIVE"], blurb: "Closures the community disputed or could not settle." },
+  { key: "review", label: "Review", statuses: [], blurb: "Tickets flagged by neighbour votes or by a text/image conflict." },
+];
+
+export const inTab = (tab, t) =>
+  tab.key === "review" ? t.flaggedForReview || t.evidenceStatus === "REVIEW_REQUIRED" : tab.statuses.includes(t.status);

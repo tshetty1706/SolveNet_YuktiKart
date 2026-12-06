@@ -1,0 +1,366 @@
+{
+  "project_title": "SolveNet — BMC Civic Complaint Triage (Mumbai / Thane / Kalyan / Dombivli)",
+  "design_identity": "E1 The Anti-AI Designer — Civic Precision & Outdoor High-Contrast Architecture",
+  "archetype": "Civic Authority meets Tactical Field Precision (Indian Municipal Tech)",
+  "context": "Hybrid Civic Web Application (Citizen Mobile-First + Field Worker Tactical List + BMC Municipal Admin Command Center)",
+  "design_principles": [
+    "Outdoor Legibility First: High APCA contrast (minimum 7:1 for text, 4.5:1 for UI elements) to withstand bright sunlight across Mumbai streets.",
+    "Tactical Large Touch Targets: Primary action targets strictly >= 52px-56px for single-thumb citizen reporting and municipal field crews.",
+    "Hyper-Clarity on AI Provenance: Never hide machine decisions. Any machine recommendation MUST show an explicit, high-contrast [MOCK AI] badge alongside an explainability 'Why' rationale card.",
+    "Ward & Regional Belonging: Embed Mumbai/MMR spatial reality directly into the UI (BMC 24 Wards A to T, KDMC, TMC zones, pin-point landmark auto-resolution).",
+    "Anti-Slop Visual Hierarchy: Deep municipal navy (#0B2545) and crisp chalk white (#FFFFFF), grounded by tactile slate borders (#CBD5E1) and crisp signal priority accents (P1 Red #DC2626, P2 Orange #EA580C, P3 Amber #D97706, P4 Emerald #16A34A)."
+  ],
+  "typography": {
+    "font_family_headings": "Outfit, system-ui, -apple-system, sans-serif",
+    "font_family_body": "IBM Plex Sans, -apple-system, BlinkMacSystemFont, sans-serif",
+    "font_family_mono": "JetBrains Mono, monospace",
+    "font_load_instruction": "Inject Google Fonts in public/index.html or @import in src/index.css for 'Outfit:wght@500;600;700;800' and 'IBM Plex Sans:wght@400;500;600;700' and 'JetBrains Mono:wght@500;600'.",
+    "hierarchy_rules": {
+      "H1_Hero": "text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900",
+      "H2_Section": "text-2xl sm:text-3xl font-bold tracking-tight text-slate-900",
+      "H3_Subheading": "text-xl sm:text-2xl font-semibold text-slate-800",
+      "H4_CardTitle": "text-lg sm:text-xl font-semibold text-slate-900",
+      "Body_Regular": "text-base leading-relaxed text-slate-700",
+      "Body_Muted": "text-sm text-slate-500",
+      "Tactical_Label": "text-xs font-mono uppercase tracking-[0.18em] font-semibold text-slate-500",
+      "Badge_Priority": "text-xs font-mono font-bold tracking-wider px-2.5 py-1 rounded-md"
+    }
+  },
+  "color_palette": {
+    "civic_primary": {
+      "name": "BMC Civic Navy",
+      "hex": "#0D2C54",
+      "tailwind": "bg-[#0D2C54] text-white hover:bg-[#091F3C]",
+      "usage": "Primary brand anchor, desktop municipal topbar, key CTA buttons, active state rails"
+    },
+    "civic_accent_blue": {
+      "name": "Marine Drive Cobalt",
+      "hex": "#1D4ED8",
+      "tailwind": "text-blue-700 bg-blue-50 border-blue-200",
+      "usage": "Selected tabs, links, civic location indicators"
+    },
+    "backgrounds": {
+      "app_canvas": "#F4F6F9",
+      "card_surface": "#FFFFFF",
+      "elevated_surface": "#FFFFFF",
+      "subtle_tint": "#EDF2F7",
+      "field_worker_dark_mode_option": "#0B132B"
+    },
+    "priority_color_system": {
+      "P1": {
+        "level": "P1 - Critical / Emergency (e.g. Open Manhole, Water Main Burst, Tree Fall blocking main artery)",
+        "badge_bg": "bg-red-100",
+        "badge_text": "text-red-800",
+        "border": "border-red-500",
+        "marker_color": "#DC2626",
+        "hex": "#DC2626",
+        "marker_ring": "ring-4 ring-red-200"
+      },
+      "P2": {
+        "level": "P2 - High Urgency (e.g. Deep Pothole on Link Road, Major Garbage Heap)",
+        "badge_bg": "bg-orange-100",
+        "badge_text": "text-orange-900",
+        "border": "border-orange-500",
+        "marker_color": "#EA580C",
+        "hex": "#EA580C",
+        "marker_ring": "ring-4 ring-orange-200"
+      },
+      "P3": {
+        "level": "P3 - Moderate (e.g. Defective Streetlight Cluster, Unswept By-lane)",
+        "badge_bg": "bg-amber-100",
+        "badge_text": "text-amber-900",
+        "border": "border-amber-500",
+        "marker_color": "#D97706",
+        "hex": "#D97706",
+        "marker_ring": "ring-4 ring-amber-200"
+      },
+      "P4": {
+        "level": "P4 - Routine Maintenance (e.g. Paver Block Displacement, Faded Signage)",
+        "badge_bg": "bg-emerald-100",
+        "badge_text": "text-emerald-900",
+        "border": "border-emerald-500",
+        "marker_color": "#16A34A",
+        "hex": "#16A34A",
+        "marker_ring": "ring-4 ring-emerald-200"
+      }
+    },
+    "status_chips": {
+      "NEW_UNASSIGNED": "bg-slate-100 text-slate-800 border-slate-300 font-medium",
+      "IN_PROGRESS": "bg-blue-100 text-blue-900 border-blue-300 font-medium",
+      "PENDING_CLOSURE_APPROVAL": "bg-purple-100 text-purple-900 border-purple-300 font-medium",
+      "ESCALATED": "bg-rose-100 text-rose-900 border-rose-300 font-bold animate-pulse",
+      "REVIEW": "bg-amber-100 text-amber-900 border-amber-300 font-medium",
+      "RESOLVED_CLOSED": "bg-emerald-100 text-emerald-900 border-emerald-300 font-medium"
+    },
+    "mock_ai_badge": {
+      "badge": "bg-violet-900 text-violet-100 border border-violet-400 font-mono text-xs px-2.5 py-0.5 rounded tracking-wide shadow-sm inline-flex items-center gap-1.5",
+      "card_accent": "bg-violet-50/80 border-l-4 border-violet-600 text-slate-800 p-3 text-xs leading-relaxed"
+    }
+  },
+  "layout_and_spacing": {
+    "touch_targets": {
+      "minimum_height": "h-14 (56px) for mobile primary CTA buttons",
+      "minimum_width": "w-full sm:w-auto min-w-[140px]",
+      "mobile_padding": "px-4 py-5"
+    },
+    "container_widths": {
+      "mobile_app_shell": "max-w-md mx-auto min-h-screen bg-[#F4F6F9] shadow-2xl relative pb-24 border-x border-slate-200",
+      "admin_desktop_shell": "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6",
+      "modal_dialog": "max-w-lg w-full bg-white rounded-xl shadow-2xl p-6"
+    },
+    "header_rules": {
+      "citizen_header": "sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm",
+      "admin_header": "sticky top-0 z-40 bg-[#0D2C54] text-white border-b border-blue-950 px-6 py-3.5 flex items-center justify-between shadow-md"
+    }
+  },
+  "component_specifications": {
+    "landing_page_explainer": {
+      "purpose": "3-Step Explainer landing page for Mumbai/MMR citizens with role switcher and BMC jurisdictional credentials",
+      "three_steps": [
+        {
+          "step": "01",
+          "title": "Snap & Geo-Locate",
+          "desc": "Take a photo on your street or by-lane. Solvenet reads GPS coords and assigns ward (e.g. Ward G/North, Dadar)."
+        },
+        {
+          "step": "02",
+          "title": "AI Triage & Deduplication",
+          "desc": "Mock AI scans image for severity (P1-P4), clusters repeat complaints to prevent crew spam, and pre-routes to BMC Ward Officer."
+        },
+        {
+          "step": "03",
+          "title": "Human Decision & Citizen Sign-Off",
+          "desc": "Official approves action, field worker uploads fixed proof photo, and nearby citizens verify before closure."
+        }
+      ]
+    },
+    "login_screen": {
+      "inputs": ["Phone number (10-digit Indian standard)", "Password"],
+      "demo_account_cards": [
+        {
+          "role": "Citizen",
+          "name": "Aarav Deshmukh (Dadar West, Ward G/N)",
+          "phone": "9820112233",
+          "password": "demo",
+          "avatar_initials": "AD",
+          "badge": "Citizen User",
+          "badge_color": "bg-emerald-100 text-emerald-800"
+        },
+        {
+          "role": "Admin",
+          "name": "Sunita Kulkarni (BMC Assistant Municipal Commissioner - Ward G/N)",
+          "phone": "9820000001",
+          "password": "demo",
+          "avatar_initials": "SK",
+          "badge": "Ward Admin",
+          "badge_color": "bg-blue-100 text-blue-800"
+        },
+        {
+          "role": "Worker",
+          "name": "Ramesh Shinde (Junior Road Engineer & Field Supervisor)",
+          "phone": "9820000002",
+          "password": "demo",
+          "avatar_initials": "RS",
+          "badge": "Field Crew",
+          "badge_color": "bg-amber-100 text-amber-800"
+        }
+      ]
+    },
+    "registration_screen": {
+      "fields": [
+        "Full Name",
+        "10-digit Phone Number",
+        "Password",
+        "Home Pin Location (interactive Leaflet map pin with draggable/clickable marker that auto-populates detected Ward e.g., 'Ward K/East - Andheri East' or 'Ward G/South - Elphinstone/Lower Parel')",
+        "Privacy Consent Text ('Your contact info is never shared publicly. Only anonymized civic issue data is visible to municipal crew.')",
+        "'Help verify nearby issues' checkbox toggle (Default: Checked, allows citizen to earn civic credits by validating nearby resolved tickets)"
+      ]
+    },
+    "citizen_home_screen": {
+      "style": "High-contrast mobile card viewport (max-w-md mx-auto)",
+      "top_bar": "BMC Emblem/Logo + SolveNet Civic Portal + Ward chip + Notification Bell with red unread badge + Citizen avatar",
+      "three_big_buttons": [
+        {
+          "title": "Report an Issue",
+          "subtitle": "Pothole, garbage, open manhole, water leak",
+          "icon": "AlertTriangle / Camera",
+          "color": "bg-red-600 hover:bg-red-700 text-white shadow-lg",
+          "test_id": "citizen-big-button-report"
+        },
+        {
+          "title": "Track My Issues",
+          "subtitle": "2 open reports • 1 awaiting your closure verification",
+          "icon": "FileCheck / Clock",
+          "color": "bg-[#0D2C54] hover:bg-[#091F3C] text-white shadow-md",
+          "test_id": "citizen-big-button-track"
+        },
+        {
+          "title": "Nearby Civic Feed",
+          "subtitle": "Issues within 800m of your home pin • Verify fixes",
+          "icon": "MapPin / Radio",
+          "color": "bg-slate-800 hover:bg-slate-900 text-white shadow-md",
+          "test_id": "citizen-big-button-feed"
+        }
+      ],
+      "quick_stats_strip": "3 resolved in your ward this week | 4.2h avg response time"
+    },
+    "admin_shell_and_map": {
+      "tabs": [
+        {"id": "new", "label": "New / Unassigned", "badge_count": 4},
+        {"id": "in_progress", "label": "In Progress", "badge_count": 5},
+        {"id": "pending_closure", "label": "Pending Closure Approval", "badge_count": 3},
+        {"id": "escalated", "label": "Escalated", "badge_count": 2},
+        {"id": "review", "label": "Review & Triage", "badge_count": 3},
+        {"id": "map", "label": "Ward Incident Map (GIS)", "badge_count": null}
+      ],
+      "reset_demo_button": {
+        "label": "Reset Demo Data",
+        "test_id": "admin-reset-demo-button",
+        "description": "Restores initial 12 curated incidents across Dadar, Andheri, Thane, Kurla and Kalyan"
+      },
+      "leaflet_map_specs": {
+        "engine": "Leaflet.js + OpenStreetMap tiles",
+        "default_center": [19.0178, 72.8478],
+        "default_zoom": 13,
+        "marker_colors": {
+          "P1": "#DC2626",
+          "P2": "#EA580C",
+          "P3": "#D97706",
+          "P4": "#16A34A"
+        },
+        "popup_requirements": [
+          "Incident ID (e.g. BMC-2026-0841)",
+          "Category (e.g. Broken Storm Water Drain / Open Manhole)",
+          "Status Chip (e.g. In Progress)",
+          "Priority Badge (P1 / P2 / P3 / P4)",
+          "Prominent [MOCK AI] Badge",
+          "AI 'Why' Reason text (e.g., 'MOCK AI: Ranked P1 because sensor data and imagery show water logging depth > 15cm near suburban train station pedestrian pathway, high risk of pedestrian hazard.')",
+          "Action link: 'View Full Incident Triage'"
+        ]
+      }
+    },
+    "worker_shell": {
+      "purpose": "Field worker assigned tasks list with high contrast outdoor readability",
+      "features": [
+        "Header with worker name, BMC Junior Engineer rank, and 'On Duty' badge",
+        "Task list cards categorized by today's assigned repairs",
+        "Before/After photo placeholder widgets",
+        "One-touch 'Mark Task Fixed (Upload After Photo)' action triggering closure review",
+        "Plain grey labelled photo placeholders for civic evidence"
+      ]
+    },
+    "placeholder_screens": {
+      "style": "Subtle hatched or dotted border card with 'Phase 1 Roadmap: Coming in Next Release' badge, informative bullet points explaining the upcoming feature, and a 'Back to Home' or 'Preview Mock' trigger so the user is never trapped."
+    },
+    "photo_placeholder_specs": {
+      "style": "bg-slate-200 border-2 border-dashed border-slate-400 rounded-lg flex flex-col items-center justify-center p-6 text-slate-600 font-mono text-xs uppercase tracking-wider text-center",
+      "labels": [
+        "[PLAIN GREY PHOTO: CITIZEN REPORT EVIDENCE - OPEN MANHOLE DR. AMBEDKAR ROAD]",
+        "[PLAIN GREY PHOTO: FIELD WORKER AFTER-REPAIR EVIDENCE - CONCRETE SLAB SEALED]"
+      ]
+    }
+  },
+  "mock_dataset_preview": [
+    {
+      "id": "BMC-2026-0104",
+      "title": "Open Uncovered Storm Drain Manhole",
+      "category": "Drainage & Sewerage",
+      "ward": "Ward G/North (Dadar Kabutar Khana)",
+      "lat": 19.0195,
+      "lng": 72.8427,
+      "priority": "P1",
+      "status": "Escalated",
+      "reported_by": "Aarav Deshmukh",
+      "reported_time": "32 mins ago",
+      "mock_ai_reason": "High pedestrian density + heavy monsoon runoff zone. P1 triggered due to imminent fall risk near bus stop.",
+      "duplicates_clustered": 3
+    },
+    {
+      "id": "BMC-2026-0118",
+      "title": "Severe Trench-Width Pothole Cluster",
+      "category": "Roads & Traffic",
+      "ward": "Ward K/East (Andheri-Kurla Link Road)",
+      "lat": 19.1136,
+      "lng": 72.8697,
+      "priority": "P2",
+      "status": "New / Unassigned",
+      "reported_by": "Priya Nair",
+      "reported_time": "1 hour ago",
+      "mock_ai_reason": "Depth approx 12cm across two lanes. Causes peak-hour bottleneck; auto-assigned to Road Maintenance Sub-division 3.",
+      "duplicates_clustered": 5
+    },
+    {
+      "id": "BMC-2026-0129",
+      "title": "Overflowing Dumper Bin & Road Encroachment",
+      "category": "Solid Waste Management (SWM)",
+      "ward": "Ward L (Kurla West Station Road)",
+      "lat": 19.0657,
+      "lng": 72.8793,
+      "priority": "P2",
+      "status": "In Progress",
+      "reported_by": "Farhan Shaikh",
+      "reported_time": "3 hours ago",
+      "mock_ai_reason": "Bio-waste spillage detected from satellite depot image; auto-assigned to SWM Compactor Unit 4.",
+      "duplicates_clustered": 2
+    },
+    {
+      "id": "BMC-2026-0145",
+      "title": "Streetlight Arm Dead Across 4 Poles",
+      "category": "Electrical & Lighting",
+      "ward": "Thane West (Naupada Circle)",
+      "lat": 19.186,
+      "lng": 72.9754,
+      "priority": "P3",
+      "status": "Pending Closure Approval",
+      "reported_by": "Mandar Joshi",
+      "reported_time": "Yesterday, 20:15",
+      "mock_ai_reason": "Multiple pole outage along feeder line 14B; repair verified by worker photo, awaiting citizen close-out.",
+      "duplicates_clustered": 1
+    },
+    {
+      "id": "BMC-2026-0160",
+      "title": "Uneven Footpath Paver Blocks",
+      "category": "Footpaths & Beautification",
+      "ward": "Ward G/South (Worli Sea Face)",
+      "lat": 19.0084,
+      "lng": 72.8152,
+      "priority": "P4",
+      "status": "Review & Triage",
+      "reported_by": "Vikram Patel",
+      "reported_time": "2 days ago",
+      "mock_ai_reason": "Tripping hazard on jogger track; low emergency quotient, scheduled in weekly ward batch.",
+      "duplicates_clustered": 0
+    }
+  ],
+  "image_urls": {
+    "civic_headquarters_photo": "https://images.unsplash.com/photo-1566552881560-0be862a7c445?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjV8MHwxfHNlYXJjaHwxfHxtdW1iYWklMjBzdHJlZXQlMjBjaXZpYyUyMGNpdHl8ZW58MHx8fHwxNzk2NTUyNTI0fDA&ixlib=rb-4.1.0&q=85",
+    "civic_headquarters_photo_description": "Brihanmumbai Municipal Corporation (BMC) Headquarters reflected on street, ideal for civic hero section and official portal credential banner",
+    "municipal_field_repair_photo": "https://images.unsplash.com/photo-1685464196387-854858ce0f4f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwxfHxjaXZpYyUyMHJvYWQlMjByZXBhaXIlMjBtdW5pY2lwYWwlMjB3b3JrZXJ8ZW58MHx8fHwxNzk2NTUyNTI0fDA&ixlib=rb-4.1.0&q=85",
+    "municipal_field_repair_photo_description": "Municipal field engineer and maintenance crew repairing concrete pavement in safety high-vis vest",
+    "field_drain_maintenance_photo": "https://images.unsplash.com/photo-1620301015743-73bcc87c89e8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwzfHxjaXZpYyUyMHJvYWQlMjByZXBhaXIlMjBtdW5pY2lwYWwlMjB3b3JrZXJ8ZW58MHx8fHwxNzk2NTUyNTI0fDA&ixlib=rb-4.1.0&q=85",
+    "field_drain_maintenance_photo_description": "Municipal maintenance utility crew working on underground storm-water utility chamber",
+    "mumbai_city_skyline": "https://images.unsplash.com/photo-1770331373517-4395ffaefb0e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjV8MHwxfHNlYXJjaHw0fHxtdW1iYWklMjBzdHJlZXQlMjBjaXZpYyUyMGNpdHl8ZW58MHx8fHwxNzk2NTUyNTI0fDA&ixlib=rb-4.1.0&q=85",
+    "mumbai_city_skyline_description": "Mumbai urban density and civic geography spanning multiple administrative wards"
+  },
+  "package_installation_recommendations": {
+    "leaflet": "leaflet@1.9.4 and react-leaflet@4.2.1 for the OSM Map rendering",
+    "leaflet_css": "Include leaflet/dist/leaflet.css in index.js / index.css"
+  },
+  "instructions_to_main_agent": [
+    "1. STRICT TECH STACK: Use standard React .js / .jsx components (not TypeScript .tsx files).",
+    "2. MANDATORY DATA-TESTID: Ensure every interactive element (login cards, demo role switchers, big buttons, tabs, reset demo button, map markers, popup triggers, verification toggles) has data-testid attributes.",
+    "3. LEAFLET OSM MAP: Implement the Admin Map view and Registration Pin picker using Leaflet with OpenStreetMap tiles. Provide customized colored divIcon or SVG circle markers matching P1 Red (#DC2626), P2 Orange (#EA580C), P3 Amber (#D97706), P4 Green (#16A34A).",
+    "4. MOCK AI BADGE & REASON: In all popups, card lists, and incident detail sheets, prominently display the violet [MOCK AI] badge alongside the AI triage explanation ('Why this was auto-classified and prioritized').",
+    "5. THREE ROLE SHELLS: The app must seamlessly toggle or navigate between: (a) Citizen Mobile Shell (3 big buttons: Report, Track, Nearby Feed + Bell + Profile), (b) Admin Shell (Tabs: New/Unassigned, In Progress, Pending Closure, Escalated, Review, Map + Reset Demo button), (c) Worker Shell (Assigned tasks list with before/after photo evidence cards).",
+    "6. DEMO MODE: On the Login page, provide 1-click clickable Demo Account cards for Citizen (Aarav), Admin (Sunita - BMC Ward Officer), and Worker (Ramesh - Field Engineer) so evaluators can test instantly without typing.",
+    "7. PLACEHOLDERS: Clearly label future phase features (e.g. 'Photo Auto-segmentation', 'SMS Gateway Integration', 'Multi-ward Council Analytics') with structured 'Coming in Later Phase' cards so users understand roadmap boundaries.",
+    "8. PLAIN GREY LABELLED PHOTO PLACEHOLDERS: Respect the problem statement requirement to include labelled plain grey photo placeholder blocks with crisp civic text.",
+    "9. OUTDOOR READABILITY: Keep buttons tall (>=52px), high contrast, with clear borders and bold status badges."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": {
+    "anti_slop_commandment": "Avoid generic SaaS gradients or purple washes. Stick to Municipal Navy (#0D2C54), Crisp White, and vivid semantic P1-P4 status colors.",
+    "contrast_rule": "Ensure APCA contrast standards are met. Never use gray text on gray backgrounds.",
+    "touch_accessibility": "All primary actions must be comfortably thumb-accessible with min 52px touch areas for mobile users.",
+    "transparency_rule": "Never leave modal backgrounds or sticky headers completely transparent; always use solid or backdrop-blur with opaque tint (e.g. bg-white/95 backdrop-blur-md)."
+  }
+}

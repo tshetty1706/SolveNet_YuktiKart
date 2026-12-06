@@ -1,0 +1,53 @@
+"""All SolveNet thresholds and weights (brief section 5). Single source of truth."""
+
+NEIGHBOUR_RADIUS_M = 100
+DUPLICATE_RADIUS_M = 30
+POSSIBLE_DUP_RADIUS_M = 60
+GEOFENCE_M = 50
+GPS_MAX_ACCURACY_M = 50
+BLUR_MIN = 30
+CLOSURE_PERSIST_CONF = 0.50
+CLOSURE_ROUTER_CONF = 0.60
+REVIEW_MIN_VOTES = 3
+REVIEW_FAKE_SHARE = 0.50
+NEIGHBOUR_MIN_VOTES_NO_REPORTER = 2
+VERIFY_WINDOW_DAYS = 7
+NOTIF_PER_USER_PER_DAY = 5
+HOME_CHANGE_COOLDOWN_DAYS = 30
+REPORTS_PER_USER_PER_HOUR = 10
+SAFETY_S_MIN = 25
+SAFETY_R_MIN = 18
+ALLOW_GALLERY_UPLOAD = False
+DEMO_MODE = True
+CONF = 0.25
+IOU = 0.45
+IMGSZ = 640
+ROUTER_IMGSZ = 224
+FEED_PAGE_SIZE = 10
+OTP_MODE = "off"
+
+# Auth hardening (brief 7.15)
+SIGNUPS_PER_IP_PER_HOUR = 5
+LOGIN_FAILS_PER_HOUR = 10
+LOGIN_LOCKOUT_MINUTES = 15
+PASSWORD_MIN_LENGTH = 8
+JWT_EXPIRE_HOURS = 24
+
+# Router labels fallback (alphabetical, as trained)
+ROUTER_LABELS = ["garbage", "other", "pothole", "waterlogging"]
+
+if not (50 <= NEIGHBOUR_RADIUS_M <= 100):
+    raise ValueError("NEIGHBOUR_RADIUS_M must be between 50 and 100 metres inclusive")
+if OTP_MODE != "off":
+    raise ValueError("Only OTP_MODE='off' is built in Phase 0")
+
+PUBLIC_CONFIG_KEYS = [
+    "NEIGHBOUR_RADIUS_M", "DUPLICATE_RADIUS_M", "POSSIBLE_DUP_RADIUS_M", "GEOFENCE_M",
+    "GPS_MAX_ACCURACY_M", "BLUR_MIN", "FEED_PAGE_SIZE", "ALLOW_GALLERY_UPLOAD",
+    "DEMO_MODE", "OTP_MODE", "PASSWORD_MIN_LENGTH", "HOME_CHANGE_COOLDOWN_DAYS",
+]
+
+
+def public_config() -> dict:
+    g = globals()
+    return {k: g[k] for k in PUBLIC_CONFIG_KEYS}
