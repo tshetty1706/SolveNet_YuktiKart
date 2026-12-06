@@ -7,9 +7,9 @@ export const SOURCE_LABELS = { gps: "GPS", pin: "Map pin", simulated: "Simulated
 
 const icon = L.divIcon({
   className: "",
-  html: '<div class="sn-pin" style="width:20px;height:20px;background:#1D4ED8"></div>',
-  iconSize: [20, 20],
-  iconAnchor: [10, 10],
+  html: '<div class="sn-pin" style="width:24px;height:24px;background:#1D4ED8"></div>',
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
 });
 
 export function MiniMap({ lat, lng, accuracy }) {
@@ -20,21 +20,25 @@ export function MiniMap({ lat, lng, accuracy }) {
     const map = L.map(el.current, { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView([lat, lng], 17);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
     st.current = { map, marker: L.marker([lat, lng], { icon }).addTo(map), circle: L.circle([lat, lng], { radius: 0, color: "#1D4ED8", weight: 1, fillOpacity: 0.12 }).addTo(map) };
-    return () => map.remove();
+    const fix = () => map.invalidateSize();
+    const timers = [setTimeout(fix, 50), setTimeout(fix, 400), setTimeout(fix, 900)];
+    return () => { timers.forEach(clearTimeout); map.remove(); };
     // eslint-disable-next-line
   }, []);
 
   useEffect(() => {
     const { map, marker, circle } = st.current;
     if (!map) return;
+    map.invalidateSize();
     marker.setLatLng([lat, lng]);
     circle.setLatLng([lat, lng]);
     circle.setRadius(accuracy || 0);
     if (accuracy && accuracy > 0) map.fitBounds(circle.getBounds(), { maxZoom: 18, padding: [10, 10] });
     else map.setView([lat, lng], 17);
+    map.panTo([lat, lng], { animate: false });
   }, [lat, lng, accuracy]);
 
-  return <div ref={el} data-testid="location-mini-map" className="mt-3 h-40 w-full rounded-lg border border-slate-300" />;
+  return <div ref={el} data-testid="location-mini-map" className="relative z-0 mt-3 h-56 w-full rounded-lg border border-slate-300" />;
 }
 
 export function LocationCheckCard({ id, loc, place, status, onRecheck, weakText }) {

@@ -200,7 +200,7 @@ export default function ReportPage() {
             </button>
           </div>
 
-          <div><StepHeading n={2} icon={MapPin} title={t("rep.s2")} help={t("rep.s2help")} />
+          <div id="report-step-2" className="scroll-mt-4"><StepHeading n={2} icon={MapPin} title={t("rep.s2")} help={t("rep.s2help")} />
           <LocationCheckCard id="top" loc={loc} place={place} status={gps.status} onRecheck={recheck} /></div>
 
           {scanning && (
@@ -231,7 +231,7 @@ export default function ReportPage() {
             </div>
             {analysis.data && (
               <div className="mt-3" data-testid="ai-suggestion">
-                <AiWhy mock={analysis.data.suggestion.mock} text={t("rep.suggestion", { cat: t(`cat.${analysis.data.suggestion.category}`), reason: analysis.data.suggestion.reason })} />
+                <AiWhy big mock={analysis.data.suggestion.mock} text={analysis.data.suggestion.category === "OTHER" ? t("rep.why.other") : t("rep.why.found", { cat: t(`cat.${analysis.data.suggestion.category}`).toLowerCase() })} />
               </div>
             )}
             {category === "OTHER" && (
@@ -281,7 +281,11 @@ export default function ReportPage() {
           </section>
 
           <div><StepHeading n={4} icon={Send} title={t("rep.s4")} />
-          <LocationCheckCard id="submit" loc={loc} place={place} status={gps.status} onRecheck={recheck} /></div>
+          <p data-testid="location-summary" className="flex flex-wrap items-center gap-x-2 rounded-xl border-2 border-blue-200 bg-white p-3 text-base text-slate-900">
+            <MapPin className="h-5 w-5 shrink-0 text-[#1D4ED8]" />
+            <span>{loc ? (loc.accuracy != null ? t("rep.from", { place: place?.name || "…", m: Math.round(loc.accuracy) }) : t("rep.fromPin", { place: place?.name || "…" })) : t("rep.hint.loc")}</span>
+            <button type="button" data-testid="edit-location-link" onClick={() => document.getElementById("report-step-2")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex min-h-[48px] items-center font-semibold text-[#1D4ED8] underline underline-offset-4">{t("rep.editLoc")}</button>
+          </p></div>
 
           <button data-testid="report-submit-button" onClick={submit} disabled={!canSubmit} className={primaryBtn}>
             {busy && <Loader2 className="h-5 w-5 animate-spin" />} {t("rep.submit")}

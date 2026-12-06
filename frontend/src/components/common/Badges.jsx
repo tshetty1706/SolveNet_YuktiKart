@@ -38,8 +38,8 @@ export const SeededBadge = () => (
   </span>
 );
 
-export const AiWhy = ({ text, mock = false, seeded = false }) => (
-  <div data-testid="ai-why" className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs leading-relaxed text-slate-800">
+export const AiWhy = ({ text, mock = false, seeded = false, big = false }) => (
+  <div data-testid="ai-why" className={`rounded-xl border border-blue-100 bg-blue-50/60 p-3 leading-relaxed text-slate-800 ${big ? "text-base" : "text-xs"}`}>
     <div className="mb-1 flex flex-wrap items-center gap-2">
       {mock && <MockAiBadge />}
       {seeded && <SeededBadge />}
