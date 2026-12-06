@@ -23,6 +23,7 @@ import ai_models  # noqa: E402
 import admin_actions  # noqa: E402
 import closure  # noqa: E402
 import finalize  # noqa: E402
+import analytics  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
 import neighbours  # noqa: E402
@@ -661,6 +662,7 @@ admin_actions.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_
 neighbours.register(api, db, require_role, scope_filter, ticket_out, admin_actions.audit)
 closure.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
 finalize.register(api, db, require_role, scope_filter, ticket_out)
+analytics.register(api, db, require_role, scope_filter)
 app.include_router(api)
 app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
 app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")

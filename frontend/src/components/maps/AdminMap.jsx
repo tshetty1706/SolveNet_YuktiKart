@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import "leaflet.heat";
+import { corridors, heatPoints, isOpenTicket } from "@/lib/mapAnalytics";
 import { PRIORITY, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/civic";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -24,7 +26,7 @@ const popupHtml = (t) => {
   </div>`;
 };
 
-export default function AdminMap({ tickets }) {
+export default function AdminMap({ tickets, mode = "markers" }) {
   const el = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -45,7 +47,16 @@ export default function AdminMap({ tickets }) {
     const map = mapRef.current;
     if (!layer || !map) return;
     layer.clearLayers();
-    tickets.forEach((t) => {
+    if (mode === "heatmap") {
+      L.heatLayer(heatPoints(tickets), { radius: 30, blur: 22, max: 1, minOpacity: 0.35, gradient: { 0.2: "#16a34a", 0.5: "#eab308", 1: "#dc2626" } }).addTo(layer);
+    }
+    if (mode === "corridors") {
+      corridors(tickets).forEach((z) => {
+        L.circle([z.lat, z.lng], { radius: z.radius, color: "#dc2626", weight: 2, fillColor: "#dc2626", fillOpacity: 0.18 })
+          .bindTooltip(`<b>${z.advice}</b><br/>${z.count} open tickets within 250 m`, { permanent: true, direction: "center", className: "sn-corridor-tip" }).addTo(layer);
+      });
+    }
+    (mode === "markers" ? tickets : mode === "corridors" ? tickets.filter(isOpenTicket) : []).forEach((t) => {
       const color = (PRIORITY[t.priority.level] || PRIORITY.UNRANKED).color;
       const icon = L.divIcon({
         className: "",
@@ -57,7 +68,7 @@ export default function AdminMap({ tickets }) {
       L.marker([t.lat, t.lng], { icon, title: t.id }).bindPopup(popupHtml(t), { className: "sn-popup", maxWidth: 300 }).addTo(layer);
     });
     if (tickets.length) map.fitBounds(L.latLngBounds(tickets.map((t) => [t.lat, t.lng])).pad(0.2), { maxZoom: 17 });
-  }, [tickets]);
+  }, [tickets, mode]);
 
   return <div ref={el} data-testid="admin-map" className="h-[68vh] min-h-[420px] w-full rounded-xl border-2 border-slate-300" />;
 }

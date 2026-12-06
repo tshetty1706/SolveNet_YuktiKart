@@ -14,6 +14,7 @@ import NotificationsPage from "@/pages/citizen/NotificationsPage";
 import CitizenProfile from "@/pages/citizen/CitizenProfile";
 import AdminShell from "@/pages/admin/AdminShell";
 import { AdminTabPage, AdminMapPage } from "@/pages/admin/AdminPages";
+import InsightsPage from "@/pages/admin/InsightsPage";
 import WorkerShell from "@/pages/worker/WorkerShell";
 import WorkerTasks from "@/pages/worker/WorkerTasks";
 import WorkerTaskDetail from "@/pages/worker/WorkerTaskDetail";
@@ -39,6 +40,7 @@ function App() {
           <Route path="/admin" element={<RequireRole role="admin"><AdminShell /></RequireRole>}>
             <Route index element={<Navigate to="new" replace />} />
             <Route path="map" element={<AdminMapPage />} />
+            <Route path="insights" element={<InsightsPage />} />
             <Route path=":tab" element={<AdminTabPage />} />
           </Route>
 

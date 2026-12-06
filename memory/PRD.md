@@ -90,3 +90,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - REJECTED: archives the closure votes, sends HIGH PRIORITY `task_retasked` alert, worker sees task again and can resubmit. Admin Escalated actions: Accept closure (VERIFIED_BY_ADMIN), Reopen (reason required, back to IN_PROGRESS + worker alert).
 - DEMO_MODE admin buttons (Pending Closure tab, PENDING_VERIFICATION cards): Fast-forward 7 days, Finalize now. VERIFIED_* get `fixedAt` and stay in feed 14 days.
 - Verified: decision-table unit run (14 cases) + API e2e. Not run: testing agent/screenshots (per instruction); 4 old Phase-1 tests still error (missing REACT_APP_BACKEND_URL in test env).
+
+## Phase 12 – Analytics (2026-12)
+- Admin Map: Markers / Heatmap (leaflet.heat, weight = priority/100, green→yellow→red, open tickets only, possible duplicates excluded) / Corridors (≥3 open same-kind tickets within 250 m → red zone; road damage "Resurfacing recommended", drainage "Drainage overhaul recommended"). Client-side from the scope-filtered `/tickets`; logic in `frontend/src/lib/mapAnalytics.js`.
+- Insights tab (`/admin/insights`, `GET /api/analytics/insights`, admin only, scope-aware): charts by category/department/status, open workload per department/worker, escalated + reopened counts, mapping errors with 3-mismatch flag, Closed-Verified vs Closed-Unverified, avg resolution time only with ≥3 reliable timestamps else "not enough data yet".
+- Verified via API only (admin_all, scoped admin, citizen 403); no testing agent/screenshots as instructed.

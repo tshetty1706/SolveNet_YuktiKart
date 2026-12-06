@@ -251,6 +251,7 @@ export function AdminTabPage() {
 export function AdminMapPage() {
   const { version } = useOutletContext();
   const data = useTickets(version);
+  const [mode, setMode] = useState("markers");
   const items = data?.items || [];
   const counts = items.reduce((a, t) => ({ ...a, [t.priority.level]: (a[t.priority.level] || 0) + 1 }), {});
   return (
@@ -270,7 +271,14 @@ export function AdminMapPage() {
           </span>
         ))}
       </div>
-      <AdminMap tickets={items} />
+      <div role="group" aria-label="Map view" data-testid="map-mode-toggle" className="mb-3 inline-flex overflow-hidden rounded-xl border border-slate-300 bg-white">
+        {[["markers", "Markers"], ["heatmap", "Heatmap"], ["corridors", "Corridors"]].map(([k, l]) => (
+          <button key={k} type="button" data-testid={`map-mode-${k}`} aria-pressed={mode === k} onClick={() => setMode(k)}
+            className={`h-12 px-4 text-sm font-semibold ${mode === k ? "bg-blue-700 text-white" : "text-slate-700 hover:bg-slate-50"}`}>{l}</button>
+        ))}
+      </div>
+      {mode !== "markers" && <p data-testid="map-mode-note" className="mb-3 text-sm text-slate-600">{mode === "heatmap" ? "One point per open ticket, weighted by priority score. Merged, closed and possible-duplicate tickets are left out." : "Red zones: 3 or more open tickets of the same kind within 250 m of each other."}</p>}
+      <AdminMap tickets={items} mode={mode} />
     </div>
   );
 }

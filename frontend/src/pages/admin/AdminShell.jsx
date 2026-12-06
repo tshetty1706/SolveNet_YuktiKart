@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { LogOut, Map as MapIcon, RotateCcw } from "lucide-react";
+import { BarChart3, LogOut, Map as MapIcon, RotateCcw } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Logo } from "@/components/common/ui-bits";
@@ -75,6 +75,7 @@ export default function AdminShell() {
             <NavLink key={t.key} to={`/admin/${t.key}`} data-testid={`admin-tab-${t.key}`} className={tabCls}>{t.label}</NavLink>
           ))}
           <NavLink to="/admin/map" data-testid="admin-tab-map" className={tabCls}><MapIcon className="h-4 w-4" /> Map</NavLink>
+          <NavLink to="/admin/insights" data-testid="admin-tab-insights" className={tabCls}><BarChart3 className="h-4 w-4" /> Insights</NavLink>
         </div>
       </nav>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><Outlet context={{ version }} /></main>
