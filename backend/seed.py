@@ -75,7 +75,7 @@ WORKERS = [
 
 CITIZENS = [
     ("Asha Patil", "9100000001", (0, 0)),
-    ("Rohan Deshmukh", "9100000002", (12, -8)),
+    ("Rohan Deshmukh", "9100000002", (5, 5)),
     ("Meera Kulkarni", "9100000003", (-15, 10)),
     ("Sanjay Shinde", "9100000004", (8, 18)),
     ("Farah Shaikh", "9100000005", (-10, -18)),
@@ -109,7 +109,7 @@ T = [
     dict(n=1011, loc=(5, 45), cat="DRAINAGE", status="IN_PROGRESS", text="Waterlogging in front of shops", urg="HIGH",
          det=None, router=("waterlogging", 0.83), extra=2, conf=3, fake=0, hrs=72, worker="w2"),
     dict(n=1012, loc=(-32, -55), cat="ROAD_DAMAGE", status="IN_PROGRESS", text="Pothole growing near junction", urg="MEDIUM",
-         det=(1, 0.07, 0.78), extra=0, conf=1, fake=0, hrs=48, worker="w1"),
+         det=(1, 0.07, 0.78), extra=0, conf=1, fake=0, hrs=48, worker="w1", rep=5),
     dict(n=1013, abs=(19.1902, 72.9701), cat="ROAD_DAMAGE", status="NEW", text="Potholes near Civil Hospital gate", urg="HIGH",
          det=(3, 0.08, 0.86), extra=1, conf=2, fake=0, hrs=9, rep=1),
     dict(n=1014, abs=(19.2450, 73.1150), cat="SOLID_WASTE", status="NEW", text="Garbage dump on the side lane", urg="LOW",
@@ -264,7 +264,7 @@ def build_docs():
             votes.append({"ticketId": tid, "voterId": u["id"], "phase": "report", "value": val, "channel": "feed",
                           "distanceM": round(haversine_m(lat, lng, vlat, vlng)), "createdAt": tk["createdAt"], "demo": True})
 
-    add_votes("INC-1002", [(0, "confirm"), (1, "confirm")])
+    add_votes("INC-1002", [(0, "confirm"), (2, "confirm")])
     add_votes("INC-1006", [(2, "confirm"), (3, "fake"), (4, "fake")])
 
     workers = []
@@ -289,6 +289,9 @@ async def seed_all(db, actor="system"):
         await db.votes.replace_one({"ticketId": v["ticketId"], "voterId": v["voterId"], "phase": v["phase"]}, v, upsert=True)
     for c in d["closures"]:
         await db.closures.replace_one({"ticketId": c["ticketId"]}, c, upsert=True)
+    field = {"confirm": "confirms", "fake": "fakes", "cannot_verify": "cannotVerify"}
+    async for v in db.votes.find({"demo": {"$ne": True}, "phase": "report", "ticketId": {"$in": [t["id"] for t in d["tickets"]]}}, {"_id": 0}):
+        await db.tickets.update_one({"id": v["ticketId"]}, {"$inc": {f"voteSummary.{field[v['value']]}": 1}})
     for tk in d["tickets"]:
         await priority.recompute_priority(db, tk["id"])
     await db.audit_log.insert_one({"actor": actor, "role": "system", "action": "demo_seed", "ticketId": None,

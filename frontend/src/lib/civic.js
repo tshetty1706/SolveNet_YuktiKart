@@ -97,4 +97,10 @@ export const timelineIndex = (s) => {
   return 0;
 };
 
+export const VOTE_ANSWERS = {
+  confirm: "You confirmed this issue",
+  fake: "You said not present",
+  cannot_verify: "You said you cannot verify",
+};
+
 export const SOURCE_NAMES = { gps: "GPS", pin: "Map pin", simulated: "Simulated", seeded: "Demo data" };

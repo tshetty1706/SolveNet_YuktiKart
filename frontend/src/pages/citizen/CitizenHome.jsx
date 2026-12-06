@@ -8,7 +8,7 @@ import { CATEGORY_LABELS, FRIENDLY_STATUS } from "@/lib/civic";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cardCls } from "@/components/common/ui-bits";
-import { ComingSoon, PhotoPlaceholder } from "@/components/common/Placeholders";
+import { PhotoPlaceholder } from "@/components/common/Placeholders";
 
 const BIG = [
   { to: "/citizen/report", id: "report", title: "Report an issue", sub: "Pothole, garbage, waterlogging, leak", icon: AlertTriangle, cls: "bg-red-600 hover:bg-red-700" },
@@ -69,8 +69,3 @@ export function CitizenHome() {
     </div>
   );
 }
-
-export const FeedPlaceholder = () => (
-  <ComingSoon testid="placeholder-feed" title="Nearby feed" phase="a later phase"
-    bullets={["Issues within your neighbour radius", "Confirm / not present / cannot verify buttons", "Before and after photos of fixed issues"]} backTo="/citizen" />
-);

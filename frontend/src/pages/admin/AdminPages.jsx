@@ -6,7 +6,7 @@ import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
-import { AdminActions } from "@/components/admin/AdminActions";
+import { AdminActions, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
 import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
@@ -25,7 +25,34 @@ const useTickets = (version) => {
   return data;
 };
 
-function TicketCard({ t, candidates, onOpen, onChanged }) {
+function ReviewPanel({ t, onChanged }) {
+  const vs = t.voteSummary || {};
+  const photo = t.reports?.[0]?.photoUrl || t.mediaUrl;
+  const responding = (vs.confirms || 0) + (vs.fakes || 0);
+  return (
+    <div data-testid={`review-panel-${t.id}`} className="border-t border-rose-200 bg-rose-50/60 p-3">
+      <p className="text-sm font-bold text-rose-900">Flagged by neighbour votes</p>
+      <div className="mt-2 flex gap-3">
+        {photo ? <img src={mediaSrc(photo)} alt="Original report" data-testid={`review-photo-${t.id}`} className="h-28 w-28 shrink-0 rounded-xl object-cover" />
+          : <PhotoPlaceholder label={t.photoLabel || "No photo"} className="h-28 w-28 shrink-0 !p-1 text-[9px]" />}
+        <div className="min-w-0 flex-1 space-y-1 text-xs text-slate-800">
+          <p data-testid={`review-votes-${t.id}`} className="text-sm font-semibold text-slate-900">
+            {vs.confirms || 0} confirm · {vs.fakes || 0} not present · {vs.cannotVerify || 0} cannot verify
+          </p>
+          <p>{responding ? `${Math.round(((vs.fakes || 0) / responding) * 100)}% of responding neighbours said not present` : "No responding votes"}</p>
+          <p data-testid={`review-facts-${t.id}`}>
+            Priority {t.priority.level} {t.priority.total ?? "–"}/100 · AI severity {t.priority.S ?? "–"}/40
+            {t.nearestPoi ? ` · ${t.nearestPoi.distanceM} m from ${t.nearestPoi.name} (${t.nearestPoi.type})` : " · no school, hospital, station or market within 100 m"}
+          </p>
+          <p data-testid={`review-gps-${t.id}`} className="font-mono text-slate-600">GPS {t.lat.toFixed(5)}, {t.lng.toFixed(5)}</p>
+        </div>
+      </div>
+      <AdminActions ticket={t} onChanged={onChanged} only={REVIEW_ACTIONS} />
+    </div>
+  );
+}
+
+function TicketCard({ t, candidates, onOpen, onChanged, review }) {
   const [more, setMore] = useState(false);
   const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const open = () => onOpen(t.id);
@@ -42,6 +69,8 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
             <span data-testid={`ticket-report-count-${t.id}`} className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">
               {t.reportCount} {t.reportCount === 1 ? "report" : "reports"}
             </span>
+            {t.hiddenFromFeed && <span data-testid={`ticket-hidden-${t.id}`} className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700">Hidden from feed</span>}
+            {t.flaggedForReview && <span data-testid={`ticket-flagged-${t.id}`} className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-900">Flagged for review</span>}
             {t.possibleDuplicateOf && (
               <span data-testid={`ticket-possible-dup-${t.id}`} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">Possible duplicate of {t.possibleDuplicateOf}</span>
             )}
@@ -57,6 +86,7 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
           )}
         </div>
       </div>
+      {review && t.flaggedForReview && <ReviewPanel t={t} onChanged={onChanged} />}
       <div className="border-t border-[#E2E8F0] px-3 py-1"><PriorityBreakdown ticket={t} /></div>
       <div className="border-t border-[#E2E8F0] px-3">
         <button type="button" data-testid={`ticket-details-toggle-${t.id}`} onClick={() => setMore((m) => !m)}
@@ -88,7 +118,12 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
                 </ul>
               )}
             </div>
-            <AdminActions ticket={t} onChanged={onChanged} />
+            {t.reviewDecision && (
+              <p data-testid={`ticket-review-decision-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
+                Review decision: {t.reviewDecision.decision === "dismissed" ? "dispute dismissed, priority kept" : "closed as invalid"}{t.reviewDecision.reason ? ` – ${t.reviewDecision.reason}` : ""}
+              </p>
+            )}
+            <AdminActions ticket={t} onChanged={onChanged} exclude={review && t.flaggedForReview ? REVIEW_ACTIONS : []} />
             <TicketActions ticket={t} candidates={candidates} onChanged={onChanged} />
           </div>
         )}
@@ -130,7 +165,7 @@ export function AdminTabPage() {
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
       <ul className="grid gap-3 lg:grid-cols-2" data-testid={`admin-tab-list-${def.key}`}>
-        {list.map((t) => <TicketCard key={t.id} t={t} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
+        {list.map((t) => <TicketCard key={t.id} t={t} review={def.key === "review"} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
       </ul>
       {data && !data.error && list.length === 0 && (
         <div data-testid="admin-tab-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center text-slate-600`}>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRightLeft, Ban, Camera, CheckCircle2, ExternalLink, Loader2, UserCheck, UserCog } from "lucide-react";
+import { ArrowRightLeft, Ban, Camera, CheckCircle2, ExternalLink, EyeOff, Loader2, ShieldCheck, UserCheck, UserCog } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { DEPARTMENTS } from "@/lib/civic";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,9 +15,13 @@ const DEFS = {
   "refer-external": { label: "Refer to external agency", icon: ExternalLink, title: "Refer to an external agency", min: 3, hint: "Which agency and why?" },
   assign: { label: "Assign worker", icon: UserCheck, title: "Assign a worker" },
   reassign: { label: "Reassign worker", icon: UserCog, title: "Reassign to another worker", min: 3, hint: "Why is the worker being changed?" },
+  "hide-from-feed": { label: "Hide from feed", icon: EyeOff, title: "Hide from the nearby feed", min: 3, hint: "Why hide it? For example: faces or number plates are visible." },
+  "review-dismiss": { label: "Dismiss dispute & retain priority", icon: ShieldCheck, path: "review/dismiss", title: "Dismiss the dispute and keep the priority", hint: "Optional note for the audit log" },
+  "review-close-invalid": { label: "Close as invalid", icon: Ban, path: "review/close-invalid", title: "Close as invalid", min: 3, hint: "Why is this report not valid? (required)" },
 };
+export const REVIEW_ACTIONS = ["review-dismiss", "review-close-invalid"];
 
-export function AdminActions({ ticket: t, onChanged }) {
+export function AdminActions({ ticket: t, onChanged, only, exclude = [] }) {
   const [mode, setMode] = useState(null);
   const [reason, setReason] = useState("");
   const [dept, setDept] = useState("");
@@ -36,7 +40,7 @@ export function AdminActions({ ticket: t, onChanged }) {
   const run = async (action, body = {}) => {
     setBusy(true);
     try {
-      const r = (await api.post(`/tickets/${t.id}/${action}`, body)).data;
+      const r = (await api.post(`/tickets/${t.id}/${DEFS[action].path || action}`, body)).data;
       toast.success(`${t.id}: ${DEFS[action].label} done`);
       if (r.mappingError?.flagged) {
         toast.warning(`Routing mismatch ${r.mappingError.originalDepartment} → ${r.mappingError.correctDepartment} has now happened ${r.mappingError.count} times and is flagged for review.`);
@@ -50,12 +54,13 @@ export function AdminActions({ ticket: t, onChanged }) {
     }
   };
   const submit = () => run(mode, mode === "transfer" ? { department: dept, reason } : needsWorker ? { workerId, ...(mode === "reassign" ? { reason } : {}) } : { reason });
+  const shown = (t.actions || []).filter((a) => DEFS[a] && (only ? only.includes(a) : !exclude.includes(a)));
   const ready = (def.min ? reason.trim().length >= def.min : true) && (mode === "transfer" ? !!dept : true) && (needsWorker ? !!workerId : true);
 
   return (
     <div data-testid={`admin-actions-${t.id}`} className="mt-3">
       <div className="flex flex-wrap gap-2">
-        {(t.actions || []).filter((a) => DEFS[a]).map((a) => {
+        {shown.map((a) => {
           const Icon = DEFS[a].icon;
           return (
             <button key={a} type="button" data-testid={`action-${a}-${t.id}`} disabled={busy}
@@ -64,7 +69,7 @@ export function AdminActions({ ticket: t, onChanged }) {
             </button>
           );
         })}
-        {!(t.actions || []).some((a) => DEFS[a]) && <p className="text-xs text-slate-500">No admin actions are available for this status.</p>}
+        {!shown.length && <p className="text-xs text-slate-500">No admin actions are available for this status.</p>}
       </div>
       <Dialog open={!!mode} onOpenChange={(o) => !o && close()}>
         <DialogContent data-testid={`admin-action-dialog-${t.id}`}>

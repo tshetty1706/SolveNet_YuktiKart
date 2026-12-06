@@ -12,6 +12,7 @@ import CameraCapture from "@/components/report/CameraCapture";
 import { AdminActions } from "@/components/admin/AdminActions";
 import { useConfig } from "@/lib/useConfig";
 import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
+import { VoteButtons } from "@/components/feed/VoteButtons";
 
 function useDetail(mode, id, open, nonce) {
   const [st, setSt] = useState({ loading: true });
@@ -21,7 +22,10 @@ function useDetail(mode, id, open, nonce) {
     setSt({ loading: true });
     (async () => {
       try {
-        if (mode === "citizen") {
+        if (mode === "feed") {
+          const d = (await api.get(`/feed/${encodeURIComponent(id)}`)).data;
+          if (alive) setSt({ ...d, notifications: [] });
+        } else if (mode === "citizen") {
           const d = (await api.get(`/tracking/${encodeURIComponent(id)}`)).data;
           if (alive) setSt({ ...d });
         } else {
@@ -117,6 +121,7 @@ const Section = ({ title, children, testid }) => (
 function Body({ mode, st, onChanged }) {
   const { ticket: t, report: r, notifications = [], history = [] } = st;
   const trackingId = mode === "citizen" ? r?.id || t.reportIds[0] : t.id;
+  const feed = mode === "feed";
   const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const others = t.reportCount - 1;
   const acc = r?.locationAccuracyM;
@@ -124,12 +129,14 @@ function Body({ mode, st, onChanged }) {
   const source = r?.locationSource;
   return (
     <div className="px-5 pb-8 pt-2" data-testid="ticket-detail-body">
-      <p className="text-xs font-semibold text-slate-500">Tracking ID</p>
+      <p className="text-xs font-semibold text-slate-500">{feed ? "Issue ID" : "Tracking ID"}</p>
       <div className="flex flex-wrap items-center gap-3">
         <span data-testid="detail-tracking-id" className="text-2xl font-extrabold text-slate-900">{trackingId}</span>
         <CopyId value={trackingId} />
       </div>
       {mode === "citizen" && <p className="text-xs text-slate-500">Ticket {t.id}</p>}
+      {feed && <p data-testid="detail-feed-distance" className="text-sm text-slate-600">Reported by a neighbour · about {t.distanceM} m from your home pin</p>}
+      {feed && (t.mine || t.myVote) && <div className="mt-2"><VoteButtons ticketId={t.id} channel="feed" mine={t.mine} myVote={t.myVote} testid="detail-vote" /></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusChip status={t.status} friendly />
         <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
@@ -217,7 +224,11 @@ const ACTION_TEXT = {
   ticket_transferred: "Transferred department", ticket_referred_external: "Referred to external agency", worker_assigned: "Worker assigned",
   worker_reassigned: "Worker reassigned", mapping_error_flagged: "Routing mismatch flagged", ticket_merged: "Tickets merged", ticket_split: "Report split off",
   ticket_kept_separate: "Kept separate", ticket_created: "Ticket created", report_merged_into_ticket: "Report added", demo_seed: "Demo data loaded",
+  hidden_from_feed: "Hidden from feed", flagged_for_review: "Flagged for review by neighbour votes", review_dismissed: "Dispute dismissed, priority kept",
+  review_closed_invalid: "Closed as invalid after review",
 };
+
+const fmtVal = (v) => (v === true ? "yes" : v === false ? "no" : v ?? "none");
 
 function History({ items }) {
   if (!items.length) return <p data-testid="history-empty" className="text-sm text-slate-600">No history yet.</p>;
@@ -225,8 +236,8 @@ function History({ items }) {
     <ul data-testid="history-list" className="space-y-2">
       {items.map((a, i) => {
         const o = a.oldValue || {}; const n = a.newValue || {};
-        const change = [["status", "Status"], ["department", "Department"], ["assignedWorkerId", "Worker"]]
-          .filter(([k]) => o[k] !== undefined && n[k] !== undefined && o[k] !== n[k]).map(([k, l]) => `${l}: ${o[k] ?? "none"} → ${n[k] ?? "none"}`).join(" · ");
+        const change = [["status", "Status"], ["department", "Department"], ["assignedWorkerId", "Worker"], ["flaggedForReview", "Flagged"], ["hiddenFromFeed", "Hidden from feed"]]
+          .filter(([k]) => o[k] !== undefined && n[k] !== undefined && o[k] !== n[k]).map(([k, l]) => `${l}: ${fmtVal(o[k])} → ${fmtVal(n[k])}`).join(" · ");
         return (
           <li key={`${a.ts}-${i}`} data-testid={`history-item-${a.action}`} className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs text-slate-800">
             <p className="font-semibold text-slate-900">{ACTION_TEXT[a.action] || a.action.replace(/_/g, " ")}</p>

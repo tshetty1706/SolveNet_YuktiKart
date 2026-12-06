@@ -33,6 +33,10 @@ def allowed_actions(tk: dict) -> list:
         out.append("assign")
     if s == "IN_PROGRESS" and has_worker:
         out.append("reassign")
+    if tk.get("flaggedForReview") and s not in ("CLOSED_INVALID", "MERGED"):
+        out += ["review-dismiss", "review-close-invalid"]
+    if not tk.get("hiddenFromFeed") and s not in ("CLOSED_INVALID", "MERGED"):
+        out.append("hide-from-feed")
     return out
 
 
@@ -180,6 +184,15 @@ def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path)
         reason = need_reason(body.reason, 3)
         tk = await load(ticket_id, admin, "refer-external")
         return await move_department(tk, admin, routing.EXTERNAL_AGENCY, reason, "ticket_referred_external", False)
+
+    @api.post("/tickets/{ticket_id}/hide-from-feed")
+    async def hide_from_feed(ticket_id: str, body: ReasonBody, admin: dict = Depends(require_role("admin"))):
+        reason = need_reason(body.reason, 3)
+        tk = await load(ticket_id, admin, "hide-from-feed")
+        now = datetime.now(timezone.utc)
+        await db.tickets.update_one({"id": tk["id"]}, {"$set": {"hiddenFromFeed": True, "hiddenReason": reason, "updatedAt": now}})
+        await audit(db, admin, "hidden_from_feed", tk["id"], {"hiddenFromFeed": False}, {"hiddenFromFeed": True}, reason)
+        return await fresh(tk["id"])
 
     @api.get("/workers")
     async def list_workers(ward: str = Query(...), department: str = Query(...), admin: dict = Depends(require_role("admin"))):

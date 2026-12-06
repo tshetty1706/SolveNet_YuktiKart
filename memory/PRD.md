@@ -70,3 +70,9 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - `backend/admin_actions.py`: POST /tickets/{id}/confirm|reject|request-evidence|transfer|refer-external|assign|reassign (admin-only, scope-enforced; `actions` list on every ticket), GET /workers?ward=&department=, GET /audit?ticketId= (append-only, actorName joined), POST /tracking/{reportId}/evidence (citizen adds photo/text when NEEDS_EVIDENCE -> NEW)
 - Transfer needs reason >=5; `mapping_errors` counter flags at 3 (`MAPPING_ERROR_FLAG_COUNT`); worker_assigned notification only reaches workers that have a login (only Rahul M. in the seed)
 - UI: AdminActions on cards + Ticket Detail, History list, filters (ward/priority/category), New tab = no worker assigned, safety-forced badge "P1 Critical - safety rule · score N/100" (`priority.safetyForced`)
+
+## Phase 9 — Neighbour verification, notifications, nearby feed, Review tab (Dec 2026)
+- backend/neighbours.py: nearby_issue push on NEW tickets (radius NEIGHBOUR_RADIUS_M, opted-in, not reporter, 5/day IST cap); POST /tickets/{id}/vote (idempotent, unique (ticketId,voterId,phase), distance re-check, sets answeredAt, recompute_priority once); GET /feed (2dsphere $geoNear, newest|priority|nearest, category, cursor, page 10; excludes CLOSED_INVALID/MERGED/hidden/flagged; fixed kept 14 days); GET /feed/{id} citizen-safe detail; review flag (>=3 responding, >=50% fake, baseline after dismiss); POST /tickets/{id}/review/dismiss|close-invalid; POST /tickets/{id}/hide-from-feed (admin_actions.py).
+- Frontend: FeedPage, FeedCard, VoteButtons, NotificationsPage with vote buttons, TicketDetail mode="feed", ReviewPanel in admin Review tab, new admin actions.
+- Seed: Rohan home pin moved, INC-1012 reporter = Vikas, INC-1002 voters fixed; reset re-adds live votes to voteSummary.
+- Next: Phase 10 (worker app, closure, closure-phase votes).

@@ -6,9 +6,8 @@ import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import CitizenShell from "@/pages/citizen/CitizenShell";
-import {
-  CitizenHome, FeedPlaceholder,
-} from "@/pages/citizen/CitizenHome";
+import { CitizenHome } from "@/pages/citizen/CitizenHome";
+import FeedPage from "@/pages/citizen/FeedPage";
 import TrackPage from "@/pages/citizen/TrackPage";
 import ReportPage from "@/pages/citizen/ReportPage";
 import NotificationsPage from "@/pages/citizen/NotificationsPage";
@@ -30,7 +29,7 @@ function App() {
             <Route index element={<CitizenHome />} />
             <Route path="report" element={<ReportPage />} />
             <Route path="track" element={<TrackPage />} />
-            <Route path="feed" element={<FeedPlaceholder />} />
+            <Route path="feed" element={<FeedPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile" element={<CitizenProfile />} />
           </Route>

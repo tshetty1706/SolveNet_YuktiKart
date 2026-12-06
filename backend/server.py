@@ -23,6 +23,7 @@ import ai_models  # noqa: E402
 import admin_actions  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
+import neighbours  # noqa: E402
 import priority  # noqa: E402
 import routing  # noqa: E402
 import config  # noqa: E402
@@ -71,7 +72,10 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("ticketId", ASCENDING), ("voterId", ASCENDING), ("phase", ASCENDING)], name="vote_unique", unique=True),
     ],
     "closures": [IndexModel([("ticketId", ASCENDING)], name="ticketId")],
-    "notifications": [IndexModel([("userId", ASCENDING), ("createdAt", DESCENDING)], name="user_created")],
+    "notifications": [
+        IndexModel([("userId", ASCENDING), ("createdAt", DESCENDING)], name="user_created"),
+        IndexModel([("userId", ASCENDING), ("ticketId", ASCENDING), ("kind", ASCENDING)], name="user_ticket_kind"),
+    ],
     "auth_attempts": [IndexModel([("key", ASCENDING), ("kind", ASCENDING)], name="key_kind", unique=True)],
     "audit_log": [
         IndexModel([("ticketId", ASCENDING), ("ts", DESCENDING)], name="ticket_ts"),
@@ -561,6 +565,8 @@ async def create_report(
         report_count = 1
     await priority.recompute_priority(db, tid)
     await db.notifications.insert_one(dict(notif))
+    if not merged:
+        await neighbours.notify_new_ticket(db, ticket)
     await db.audit_log.insert_one({
         "actor": user["id"], "role": "citizen", "action": "report_merged_into_ticket" if merged else "ticket_created", "ticketId": tid,
         "oldValue": None, "newValue": {"status": "NEW", "reportId": rid}, "reason": duplicate_reason, "ts": now})
@@ -652,6 +658,7 @@ async def demo_reset(admin: dict = Depends(require_role("admin"))):
 
 
 admin_actions.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
+neighbours.register(api, db, require_role, scope_filter, ticket_out, admin_actions.audit)
 app.include_router(api)
 app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
 app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")
