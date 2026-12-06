@@ -114,7 +114,7 @@ class TestSubmit:
         # admin scope
         items = requests.get(f"{API}/tickets", headers=hdr(ADMIN)).json()["items"]
         tk = next((t for t in items if t["id"] == d["ticketId"]), None)
-        assert tk and tk["status"] == "NEW" and tk["priority"]["level"] == "UNRANKED" and tk["mock"] is True
+        assert tk and tk["status"] == "NEW" and tk["priority"]["level"] in ("P1", "P2", "P3", "P4") and tk["mock"] is True
         assert "reporterId" not in tk and "evidenceReports" not in tk
         # notification
         n = requests.get(f"{API}/notifications", headers=h).json()["items"]

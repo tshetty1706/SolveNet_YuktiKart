@@ -1,8 +1,8 @@
 export const PRIORITY = {
-  P1: { label: "P1 Critical", color: "#DC2626", cls: "bg-red-100 text-red-800 border-red-500" },
-  P2: { label: "P2 High", color: "#EA580C", cls: "bg-orange-100 text-orange-900 border-orange-500" },
-  P3: { label: "P3 Moderate", color: "#CA8A04", cls: "bg-yellow-100 text-yellow-900 border-yellow-500" },
-  P4: { label: "P4 Routine", color: "#16A34A", cls: "bg-emerald-100 text-emerald-900 border-emerald-500" },
+  P1: { label: "Critical Priority", color: "#DC2626", cls: "bg-red-100 text-red-800 border-red-500" },
+  P2: { label: "High Priority", color: "#EA580C", cls: "bg-orange-100 text-orange-900 border-orange-500" },
+  P3: { label: "Moderate Priority", color: "#CA8A04", cls: "bg-yellow-100 text-yellow-900 border-yellow-500" },
+  P4: { label: "Routine Priority", color: "#16A34A", cls: "bg-emerald-100 text-emerald-900 border-emerald-500" },
   UNRANKED: { label: "Not yet ranked", color: "#64748B", cls: "bg-slate-100 text-slate-700 border-slate-400" },
 };
 

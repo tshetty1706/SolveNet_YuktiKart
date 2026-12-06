@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Skeleton } from "@/components/ui/skeleton";
 import { AiWhy, MockAiBadge, PriorityBadge, SeededBadge, StatusChip } from "@/components/common/Badges";
 import { MiniMap } from "@/components/report/LocationCheckCard";
+import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 
 function useDetail(mode, id, open) {
   const [st, setSt] = useState({ loading: true });
@@ -131,6 +132,10 @@ function Body({ mode, st }) {
       </div>
 
       <div className="mt-4"><Gallery ticket={t} /></div>
+
+      <Section title="Priority" testid="detail-priority">
+        <PriorityBreakdown ticket={t} defaultOpen />
+      </Section>
 
       <Section title="Progress" testid="detail-progress"><Timeline status={t.status} createdAt={t.createdAt} /></Section>
 

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 
-import config
+import priority
 import routing_text
 from geo import CENTRE, haversine_m, offset, point, rect_polygon
 
@@ -140,56 +140,13 @@ def nearest_poi(lat, lng):
     return best
 
 
-def proximity_R(lat, lng):
-    best, why = 0, "No school, hospital, station or market within 100 m"
-    for name, typ, (plat, plng) in POIS:
-        d = haversine_m(lat, lng, plat, plng)
-        if typ in ("school", "hospital"):
-            pts = 30 if d <= 50 else 18 if d <= 100 else 0
-        else:
-            pts = 12 if d <= 100 else 0
-        if pts > best:
-            best, why = pts, f"{typ.capitalize()} '{name}' is {round(d)} m away"
-    return best, why
-
-
-def severity_S(t):
-    urg_pts = {"CRITICAL": 6, "HIGH": 3}.get(t["urg"], 0)
+def severity_text(t):
     if t["cat"] == "ROAD_DAMAGE":
-        count, cov, mc = t["det"]
-        cp = 8 if count == 1 else 16 if count <= 4 else 24
-        cv = 10 if cov >= 0.15 else 6 if cov >= 0.06 else 0
-        s = min(40, cp + cv + urg_pts) * (0.8 + 0.2 * mc)
-        return round(s, 1), f"{count} pothole(s), {round(cov * 100)}% coverage, urgency {t['urg']}"
+        count, cov, _ = t["det"]
+        return f"{count} pothole(s), {round(cov * 100)}% coverage, urgency {t['urg']}"
     if t.get("router"):
-        rc = t["router"][1]
-        return round(min(40, 12 + 10 * rc + urg_pts), 1), f"Router {t['router'][0]} {rc}, urgency {t['urg']}"
-    return float(10 + urg_pts), f"Text-only category, urgency {t['urg']}"
-
-
-def build_priority(t, R, R_why):
-    S, S_why = severity_S(t)
-    C = max(0, min(30, 3 * t["extra"] + 2 * (t["conf"] - t["fake"])))
-    total = round(S + R + C)
-    level = "P1" if total >= 80 else "P2" if total >= 60 else "P3" if total >= 35 else "P4"
-    safety = None
-    if S >= config.SAFETY_S_MIN and R >= config.SAFETY_R_MIN:
-        safety = "Rule (a): critical hazard within 100 m of a school/hospital"
-    elif t["urg"] == "CRITICAL" and R >= config.SAFETY_R_MIN:
-        safety = "Rule (b): CRITICAL text urgency within 100 m of a school/hospital"
-    if safety:
-        level = "P1"
-    reason = safety or f"Total {total}/100 from severity, proximity and community signals"
-    return {
-        "S": S, "R": R, "C": C, "total": total, "level": level, "safetyRule": safety,
-        "breakdown": [
-            {"part": "S", "points": S, "reason": S_why},
-            {"part": "R", "points": R, "reason": R_why},
-            {"part": "C", "points": C,
-             "reason": f"{t['extra']} extra report(s), {t['conf']} confirms, {t['fake']} fakes"},
-        ],
-        "reason": reason, "seedComputed": True,
-    }
+        return f"Router {t['router'][0]} {t['router'][1]}, urgency {t['urg']}"
+    return f"Text-only category, urgency {t['urg']}"
 
 
 def _hash(pw):
@@ -220,8 +177,6 @@ def build_docs():
     for idx, t in enumerate(T):
         lat, lng = t["abs"] if "abs" in t else _c(*t["loc"])
         ward = ward_of(lat, lng)
-        R, R_why = proximity_R(lat, lng)
-        pr = build_priority(t, R, R_why)
         poi = nearest_poi(lat, lng)
         npoi = {"name": poi[0], "type": poi[1], "distanceM": round(poi[2])} if poi and poi[2] <= 100 else None
         place = routing_text.place_name(npoi, ward)
@@ -242,8 +197,8 @@ def build_docs():
             ai = {"detector": None, "router": None, "count": 0, "coverage": 0, "mock": False, "seeded": True}
         if det and t.get("router"):
             ai["router"] = {"label": t["router"][0], "confidence": t["router"][1]}
-        reasons = [pr["breakdown"][0]["reason"]]
-        why = f"Seeded demo values: {reasons[0]}. {pr['reason']}."
+        reasons = [severity_text(t)]
+        why = f"Seeded demo values: {reasons[0]}."
         if t.get("conflict"):
             fusion = "TEXT_IMAGE_CATEGORY_CONFLICT: text says drainage but detector found >=2 potholes at >=0.85"
             ev_status = "REVIEW_REQUIRED"
@@ -271,7 +226,7 @@ def build_docs():
             "ward": ward, "location": point(lat, lng), "placeName": place, "reportIds": [rid],
             "evidenceReports": [{"reportId": rid, "userId": reporter["id"], "photoUrl": photo_url,
                                  "photoLabel": photo_label, "text": t["text"], "timestamp": created}],
-            "otherReportsCount": t["extra"], "status": status, "priority": pr, "possibleDuplicateOf": None,
+            "otherReportsCount": t["extra"], "status": status, "priority": dict(priority.UNRANKED), "possibleDuplicateOf": None,
             "flaggedForReview": bool(t.get("review")), "hiddenFromFeed": False, "reviewDecision": None,
             "assignedWorkerId": t.get("worker"), "reporterId": reporter["id"],
             "voteSummary": {"confirms": t["conf"], "fakes": t["fake"]},
@@ -334,6 +289,8 @@ async def seed_all(db, actor="system"):
         await db.votes.replace_one({"ticketId": v["ticketId"], "voterId": v["voterId"], "phase": v["phase"]}, v, upsert=True)
     for c in d["closures"]:
         await db.closures.replace_one({"ticketId": c["ticketId"]}, c, upsert=True)
+    for tk in d["tickets"]:
+        await priority.recompute_priority(db, tk["id"])
     await db.audit_log.insert_one({"actor": actor, "role": "system", "action": "demo_seed", "ticketId": None,
                                    "oldValue": None, "newValue": {"tickets": len(d["tickets"])},
                                    "reason": "Demo data loaded", "ts": datetime.now(timezone.utc)})

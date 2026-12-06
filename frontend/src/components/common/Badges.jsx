@@ -9,7 +9,7 @@ export const PriorityBadge = ({ level, total }) => {
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${p.cls}`}
     >
       {p.label}
-      {total != null && <span className="opacity-70">· {total}/100</span>}
+      {total != null && <span>{total}/100</span>}
     </span>
   );
 };

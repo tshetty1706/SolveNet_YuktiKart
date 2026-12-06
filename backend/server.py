@@ -22,6 +22,7 @@ load_dotenv(ROOT_DIR / ".env")
 import ai_models  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
+import priority  # noqa: E402
 import routing  # noqa: E402
 import config  # noqa: E402
 import report_service  # noqa: E402
@@ -99,6 +100,8 @@ async def initial_seed() -> None:
     await asyncio.to_thread(ai_models.load_all)
     if await db.tickets.count_documents({}, limit=1) == 0:
         await seed.seed_all(db)
+    async for t in db.tickets.find({"priority.level": "UNRANKED"}, {"_id": 0}):
+        await priority.recompute_priority(db, t)
 
 
 app = FastAPI(title="SolveNet")
@@ -231,7 +234,8 @@ async def notifications(user: dict = Depends(current_user)):
 
 @api.get("/tickets")
 async def list_tickets(admin: dict = Depends(require_role("admin"))):
-    docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).sort("createdAt", -1).to_list(500)
+    docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).to_list(500)
+    docs.sort(key=lambda t: (t["priority"]["level"] == "P1", t["priority"]["total"] if t["priority"]["total"] is not None else -1, t["createdAt"]), reverse=True)
     return {"items": [ticket_out(t) for t in docs], "scope": admin.get("adminScope")}
 
 
@@ -297,6 +301,7 @@ async def merge_ticket(ticket_id: str, body: MergeBody, admin: dict = Depends(re
         "actor": admin["id"], "role": "admin", "action": "ticket_merged", "ticketId": tgt["id"],
         "oldValue": {"mergedTicket": src["id"], "status": src["status"], "reportIds": src.get("reportIds", [])},
         "newValue": {"into": tgt["id"]}, "reason": reason, "ts": now})
+    await priority.recompute_priority(db, tgt["id"])
     return ticket_out(await db.tickets.find_one({"id": tgt["id"]}, {"_id": 0}))
 
 
@@ -349,8 +354,7 @@ async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(re
         "id": new_id, "categories": [cat], "primaryCategory": cat, "department": gi["department"], "ward": ward,
         "location": rep["location"], "placeName": gi["placeName"], "nearestPoi": gi["nearestPoi"], "reportIds": [rep["id"]],
         "evidenceReports": [ev], "otherReportsCount": 0, "status": gi["status"],
-        "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
-                     "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
+        "priority": dict(priority.UNRANKED),
         "possibleDuplicateOf": None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
         "assignedWorkerId": None, "reporterId": rep["userId"], "voteSummary": {"confirms": 0, "fakes": 0},
         "evidenceStatus": rep.get("evidenceStatus", "OK"), "evidenceFlags": rep.get("evidenceFlags", []),
@@ -370,6 +374,8 @@ async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(re
     await db.audit_log.insert_one({
         "actor": admin["id"], "role": "admin", "action": "ticket_split", "ticketId": tk["id"],
         "oldValue": {"reportIds": tk["reportIds"]}, "newValue": {"newTicketId": new_id, "reportId": rep["id"]}, "reason": reason, "ts": now})
+    await priority.recompute_priority(db, tk["id"])
+    await priority.recompute_priority(db, new_id)
     return {"original": ticket_out(await db.tickets.find_one({"id": tk["id"]}, {"_id": 0})),
             "created": ticket_out(await db.tickets.find_one({"id": new_id}, {"_id": 0}))}
 
@@ -514,8 +520,7 @@ async def create_report(
         "location": point, "placeName": gi["placeName"], "nearestPoi": gi["nearestPoi"], "reportIds": [rid],
         "evidenceReports": [{"reportId": rid, "userId": user["id"], "photoUrl": shown_url, "text": text, "timestamp": now}],
         "otherReportsCount": 0, "status": gi["status"],
-        "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
-                     "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
+        "priority": dict(priority.UNRANKED),
         "possibleDuplicateOf": dup["id"] if dup_kind == "possible" else None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
         "assignedWorkerId": None, "reporterId": user["id"], "voteSummary": {"confirms": 0, "fakes": 0},
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
@@ -552,6 +557,7 @@ async def create_report(
     else:
         await db.tickets.insert_one(dict(ticket))
         report_count = 1
+    await priority.recompute_priority(db, tid)
     await db.notifications.insert_one(dict(notif))
     await db.audit_log.insert_one({
         "actor": user["id"], "role": "citizen", "action": "report_merged_into_ticket" if merged else "ticket_created", "ticketId": tid,

@@ -6,6 +6,7 @@ import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
+import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,6 +55,7 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
           )}
         </div>
       </div>
+      <div className="border-t border-[#E2E8F0] px-3 py-1"><PriorityBreakdown ticket={t} /></div>
       <div className="border-t border-[#E2E8F0] px-3">
         <button type="button" data-testid={`ticket-details-toggle-${t.id}`} onClick={() => setMore((m) => !m)}
           className="flex h-12 w-full items-center justify-between text-sm font-semibold text-[#1D4ED8]">
