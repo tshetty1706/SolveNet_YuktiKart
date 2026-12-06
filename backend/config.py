@@ -42,6 +42,7 @@ PRI_R_SENSITIVE_NEAR, PRI_R_SENSITIVE_FAR, PRI_R_OTHER = 30, 18, 12
 PRI_C_MAX = 30
 PRI_C_PER_EXTRA_REPORT, PRI_C_PER_NET_VOTE = 3, 2
 PRI_P1_MIN, PRI_P2_MIN, PRI_P3_MIN = 80, 60, 35
+MAPPING_ERROR_FLAG_COUNT = 3
 EMERGENCY_WORDS = ["open manhole", "live wire", "structural collapse", "खुला मैनहोल", "खुले मैनहोल"]
 
 # Auth hardening (brief 7.15)

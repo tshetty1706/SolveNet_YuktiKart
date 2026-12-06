@@ -1,15 +1,15 @@
 import { Sparkles } from "lucide-react";
 import { FRIENDLY_STATUS, PRIORITY, STATUS_LABELS, statusClass } from "@/lib/civic";
 
-export const PriorityBadge = ({ level, total }) => {
+export const PriorityBadge = ({ level, total, forced = false }) => {
   const p = PRIORITY[level] || PRIORITY.P4;
   return (
     <span
       data-testid={`priority-badge-${level}`}
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${p.cls}`}
     >
-      {p.label}
-      {total != null && <span>{total}/100</span>}
+      {forced ? "P1 Critical - safety rule" : p.label}
+      {total != null && <span>{forced ? `score ${total}/100` : `${total}/100`}</span>}
     </span>
   );
 };

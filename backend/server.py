@@ -20,6 +20,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
 import ai_models  # noqa: E402
+import admin_actions  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
 import priority  # noqa: E402
@@ -153,9 +154,10 @@ def ticket_out(tk: dict) -> dict:
     out["lat"], out["lng"] = loc[1], loc[0]
     out["reportCount"] = 1 + int(tk.get("otherReportsCount") or 0)
     out["seeded"] = bool(tk.get("aiResult", {}).get("seeded"))
-    out["reports"] = [{k: e.get(k) for k in ("reportId", "photoUrl", "photoLabel", "text", "timestamp", "duplicateReason", "distanceM")}
+    out["reports"] = [{k: e.get(k) for k in ("reportId", "photoUrl", "photoLabel", "text", "timestamp", "duplicateReason", "distanceM", "extra")}
                       for e in (tk.get("evidenceReports") or [])[:30]]
     out["mock"] = bool(tk.get("aiResult", {}).get("mock", True))
+    out["actions"] = admin_actions.allowed_actions(tk)
     return out
 
 
@@ -649,6 +651,7 @@ async def demo_reset(admin: dict = Depends(require_role("admin"))):
     return {"ok": True, "restored": summary}
 
 
+admin_actions.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
 app.include_router(api)
 app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
 app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")

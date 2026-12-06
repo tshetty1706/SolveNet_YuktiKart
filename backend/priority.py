@@ -115,11 +115,11 @@ async def recompute_priority(db, ticket) -> dict:
     r, poi_type, r_why = await nearby_score(db, lat, lng)
     c, c_why = community(int(tk.get("otherReportsCount") or 0), tk.get("voteSummary") or {})
     total = round(s + r + c)
-    texts = [x.get("text") or "" for x in reports] + [tk.get("text") or ""]
+    texts = [x.get("text") or "" for x in reports] + [tk.get("text") or ""] + [e.get("text") or "" for e in tk.get("evidenceReports", [])]
     rule, rule_why = safety_rule(s, r, urg, poi_type, texts)
     level = "P1" if rule else level_for(total)
     pr = {
-        "S": s, "R": r, "C": c, "total": total, "level": level, "safetyRule": rule,
+        "S": s, "R": r, "C": c, "total": total, "level": level, "safetyRule": rule, "safetyForced": bool(rule) and level_for(total) != "P1",
         "breakdown": [
             {"part": "S", "label": "Severity", "points": s, "max": config.PRI_S_MAX, "reason": s_why},
             {"part": "R", "label": "Nearby places", "points": r, "max": config.PRI_R_MAX, "reason": r_why},

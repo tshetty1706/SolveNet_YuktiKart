@@ -15,7 +15,8 @@ export function TicketActions({ ticket, candidates, onChanged }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const id = ticket.id;
-  const splittable = ticket.reports.length > 1;
+  const reps = ticket.reports.filter((r) => !r.extra);
+  const splittable = reps.length > 1;
   const close = () => { setMode(null); setReason(""); setTarget(""); setReportId(""); };
   const reasonOk = reason.trim().length >= 3;
 
@@ -67,7 +68,7 @@ export function TicketActions({ ticket, candidates, onChanged }) {
           ) : (
             <select data-testid="split-report-select" value={reportId} onChange={(e) => setReportId(e.target.value)} className={`${fieldCls} h-12`}>
               <option value="">Choose the report to split off…</option>
-              {ticket.reports.map((r) => <option key={r.reportId} value={r.reportId}>{r.reportId}{r.duplicateReason ? ` · ${r.duplicateReason}` : ""}</option>)}
+              {reps.map((r) => <option key={r.reportId} value={r.reportId}>{r.reportId}{r.duplicateReason ? ` · ${r.duplicateReason}` : ""}</option>)}
             </select>
           )}
           <textarea data-testid="action-reason-input" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500}

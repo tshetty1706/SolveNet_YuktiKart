@@ -6,6 +6,7 @@ import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
+import { AdminActions } from "@/components/admin/AdminActions";
 import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
@@ -13,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cardCls } from "@/components/common/ui-bits";
 import { CATEGORY_LABELS, PRIORITY, TAB_DEFS, flagText, inTab } from "@/lib/civic";
 
+const selCls = "h-12 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-800";
 const EVIDENCE_LABELS = { OK: "Looks fine", FLAGGED: "Flagged", REVIEW_REQUIRED: "Needs review", TEXT_BASED: "Based on text only" };
 
 const useTickets = (version) => {
@@ -36,7 +38,7 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-bold text-slate-900">{t.id}</span>
-            <PriorityBadge level={t.priority.level} total={t.priority.total} />
+            <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
             <span data-testid={`ticket-report-count-${t.id}`} className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">
               {t.reportCount} {t.reportCount === 1 ? "report" : "reports"}
             </span>
@@ -86,6 +88,7 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
                 </ul>
               )}
             </div>
+            <AdminActions ticket={t} onChanged={onChanged} />
             <TicketActions ticket={t} candidates={candidates} onChanged={onChanged} />
           </div>
         )}
@@ -101,7 +104,10 @@ export function AdminTabPage() {
   const [openId, setOpenId] = useState(null);
   const data = useTickets(`${version}-${bump}`);
   const def = TAB_DEFS.find((t) => t.key === tab) || TAB_DEFS[0];
-  const list = (data?.items || []).filter((t) => inTab(def, t));
+  const [flt, setFlt] = useState({ ward: "", priority: "", category: "" });
+  const list = (data?.items || []).filter((t) => inTab(def, t)
+    && (!flt.ward || t.ward === flt.ward) && (!flt.priority || t.priority.level === flt.priority) && (!flt.category || t.primaryCategory === flt.category));
+  const wards = [...new Set((data?.items || []).map((t) => t.ward).filter(Boolean))].sort();
   const candidatesFor = (t) => (data?.items || []).filter((c) => c.id !== t.id && !c.status.startsWith("VERIFIED") && c.status !== "CLOSED_INVALID");
   return (
     <div>
@@ -109,7 +115,18 @@ export function AdminTabPage() {
         <h1 className="text-2xl font-bold text-slate-900">{def.label}</h1>
         <span data-testid={`admin-tab-count-${def.key}`} className="rounded-full bg-[#1D4ED8] px-3 py-0.5 text-sm font-bold text-white">{data ? list.length : "…"}</span>
       </div>
-      <p className="mb-4 text-slate-600">{def.blurb}</p>
+      <p className="mb-3 text-slate-600">{def.blurb}</p>
+      <div data-testid="admin-filters" className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <select data-testid="filter-ward" aria-label="Filter by ward" value={flt.ward} onChange={(e) => setFlt({ ...flt, ward: e.target.value })} className={selCls}>
+          <option value="">All wards</option>{wards.map((w) => <option key={w} value={w}>{w}</option>)}
+        </select>
+        <select data-testid="filter-priority" aria-label="Filter by priority" value={flt.priority} onChange={(e) => setFlt({ ...flt, priority: e.target.value })} className={selCls}>
+          <option value="">All priorities</option>{["P1", "P2", "P3", "P4"].map((p) => <option key={p} value={p}>{PRIORITY[p].label}</option>)}
+        </select>
+        <select data-testid="filter-category" aria-label="Filter by category" value={flt.category} onChange={(e) => setFlt({ ...flt, category: e.target.value })} className={selCls}>
+          <option value="">All categories</option>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
       <ul className="grid gap-3 lg:grid-cols-2" data-testid={`admin-tab-list-${def.key}`}>
@@ -122,7 +139,7 @@ export function AdminTabPage() {
           <p className="text-sm">New tickets will show up here as citizens report issues.</p>
         </div>
       )}
-      <TicketDetail open={!!openId} onClose={() => setOpenId(null)} mode="admin" id={openId} />
+      <TicketDetail open={!!openId} onClose={() => setOpenId(null)} mode="admin" id={openId} onChanged={() => setBump((b) => b + 1)} />
     </div>
   );
 }

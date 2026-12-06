@@ -65,3 +65,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Admin `POST /api/tickets/{id}/keep-separate` (reason + audit log) clears possibleDuplicateOf; Keep separate button on cards
 - Ticket cards + detail view show ward, nearest place, department, routing reason; Simulate-location presets: one inside each ward, near Holy Cross School, near Kalyan Nursing Hospital, outside
 - "External agency" exists as a department option constant only (no transfer action yet)
+
+## Phase 8 – Admin actions and audit log (2026-12)
+- `backend/admin_actions.py`: POST /tickets/{id}/confirm|reject|request-evidence|transfer|refer-external|assign|reassign (admin-only, scope-enforced; `actions` list on every ticket), GET /workers?ward=&department=, GET /audit?ticketId= (append-only, actorName joined), POST /tracking/{reportId}/evidence (citizen adds photo/text when NEEDS_EVIDENCE -> NEW)
+- Transfer needs reason >=5; `mapping_errors` counter flags at 3 (`MAPPING_ERROR_FLAG_COUNT`); worker_assigned notification only reaches workers that have a login (only Rahul M. in the seed)
+- UI: AdminActions on cards + Ticket Detail, History list, filters (ward/priority/category), New tab = no worker assigned, safety-forced badge "P1 Critical - safety rule · score N/100" (`priority.safetyForced`)

@@ -1,0 +1,105 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { ArrowRightLeft, Ban, Camera, CheckCircle2, ExternalLink, Loader2, UserCheck, UserCog } from "lucide-react";
+import { api, errMsg } from "@/lib/api";
+import { DEPARTMENTS } from "@/lib/civic";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { fieldCls, primaryBtn } from "@/components/common/ui-bits";
+
+const btn = "inline-flex h-12 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50";
+const DEFS = {
+  confirm: { label: "Confirm", icon: CheckCircle2 },
+  reject: { label: "Reject", icon: Ban, title: "Reject this report", min: 3, hint: "Why is it not valid? The reporter is told this reason." },
+  "request-evidence": { label: "Request more evidence", icon: Camera, title: "Ask the reporter for more evidence", min: 3, hint: "What should the reporter add? They see this message." },
+  transfer: { label: "Transfer department", icon: ArrowRightLeft, title: "Transfer to another department", min: 5, hint: "Why does it belong to another department? (at least 5 characters)" },
+  "refer-external": { label: "Refer to external agency", icon: ExternalLink, title: "Refer to an external agency", min: 3, hint: "Which agency and why?" },
+  assign: { label: "Assign worker", icon: UserCheck, title: "Assign a worker" },
+  reassign: { label: "Reassign worker", icon: UserCog, title: "Reassign to another worker", min: 3, hint: "Why is the worker being changed?" },
+};
+
+export function AdminActions({ ticket: t, onChanged }) {
+  const [mode, setMode] = useState(null);
+  const [reason, setReason] = useState("");
+  const [dept, setDept] = useState("");
+  const [workerId, setWorkerId] = useState("");
+  const [workers, setWorkers] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const def = DEFS[mode] || {};
+  const needsWorker = mode === "assign" || mode === "reassign";
+
+  useEffect(() => {
+    if (!needsWorker) return;
+    api.get("/workers", { params: { ward: t.ward, department: t.department } }).then((r) => setWorkers(r.data.items)).catch(() => setWorkers([]));
+  }, [needsWorker, t.ward, t.department]);
+
+  const close = () => { setMode(null); setReason(""); setDept(""); setWorkerId(""); };
+  const run = async (action, body = {}) => {
+    setBusy(true);
+    try {
+      const r = (await api.post(`/tickets/${t.id}/${action}`, body)).data;
+      toast.success(`${t.id}: ${DEFS[action].label} done`);
+      if (r.mappingError?.flagged) {
+        toast.warning(`Routing mismatch ${r.mappingError.originalDepartment} → ${r.mappingError.correctDepartment} has now happened ${r.mappingError.count} times and is flagged for review.`);
+      }
+      close();
+      onChanged?.();
+    } catch (e) {
+      toast.error(errMsg(e, "Action failed."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submit = () => run(mode, mode === "transfer" ? { department: dept, reason } : needsWorker ? { workerId, ...(mode === "reassign" ? { reason } : {}) } : { reason });
+  const ready = (def.min ? reason.trim().length >= def.min : true) && (mode === "transfer" ? !!dept : true) && (needsWorker ? !!workerId : true);
+
+  return (
+    <div data-testid={`admin-actions-${t.id}`} className="mt-3">
+      <div className="flex flex-wrap gap-2">
+        {(t.actions || []).filter((a) => DEFS[a]).map((a) => {
+          const Icon = DEFS[a].icon;
+          return (
+            <button key={a} type="button" data-testid={`action-${a}-${t.id}`} disabled={busy}
+              onClick={() => (a === "confirm" ? run("confirm") : setMode(a))} className={btn}>
+              <Icon className="h-4 w-4" /> {DEFS[a].label}
+            </button>
+          );
+        })}
+        {!(t.actions || []).some((a) => DEFS[a]) && <p className="text-xs text-slate-500">No admin actions are available for this status.</p>}
+      </div>
+      <Dialog open={!!mode} onOpenChange={(o) => !o && close()}>
+        <DialogContent data-testid={`admin-action-dialog-${t.id}`}>
+          <DialogHeader>
+            <DialogTitle>{def.title} · {t.id}</DialogTitle>
+            <DialogDescription>Every action is saved in the audit log.</DialogDescription>
+          </DialogHeader>
+          {mode === "transfer" && (
+            <select data-testid="transfer-department-select" value={dept} onChange={(e) => setDept(e.target.value)} className={`${fieldCls} h-12`}>
+              <option value="">Choose the new department…</option>
+              {DEPARTMENTS.filter((d) => d !== t.department).map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          )}
+          {needsWorker && (
+            <>
+              <select data-testid="worker-select" value={workerId} onChange={(e) => setWorkerId(e.target.value)} className={`${fieldCls} h-12`}>
+                <option value="">Choose a worker in {t.ward} · {t.department}…</option>
+                {workers.filter((w) => w.id !== t.assignedWorkerId).map((w) => (
+                  <option key={w.id} value={w.id}>{w.name} ({w.activeTasks} active {w.activeTasks === 1 ? "task" : "tasks"})</option>
+                ))}
+              </select>
+              {workers.length === 0 && <p className="text-xs text-slate-500">No workers found for this ward and department.</p>}
+            </>
+          )}
+          {mode !== "assign" && (
+            <textarea data-testid="admin-action-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500}
+              placeholder={def.hint} className={`${fieldCls} h-auto py-3`} />
+          )}
+          <DialogFooter>
+            <button type="button" data-testid="admin-action-submit" onClick={submit} disabled={busy || !ready} className={primaryBtn}>
+              {busy && <Loader2 className="h-5 w-5 animate-spin" />} {def.label}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

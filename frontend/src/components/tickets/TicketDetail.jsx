@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
 import { Bell, Check, ChevronLeft, ChevronRight, Copy, ImageOff, Users } from "lucide-react";
 import { api, errMsg, mediaSrc } from "@/lib/api";
@@ -7,9 +8,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Skeleton } from "@/components/ui/skeleton";
 import { AiWhy, MockAiBadge, PriorityBadge, SeededBadge, StatusChip } from "@/components/common/Badges";
 import { MiniMap } from "@/components/report/LocationCheckCard";
+import CameraCapture from "@/components/report/CameraCapture";
+import { AdminActions } from "@/components/admin/AdminActions";
+import { useConfig } from "@/lib/useConfig";
 import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 
-function useDetail(mode, id, open) {
+function useDetail(mode, id, open, nonce) {
   const [st, setSt] = useState({ loading: true });
   useEffect(() => {
     if (!open || !id) return undefined;
@@ -24,14 +28,16 @@ function useDetail(mode, id, open) {
           const ticket = (await api.get(`/tickets/${id}`)).data;
           let report = null;
           try { report = (await api.get(`/reports/${ticket.reportIds[0]}`)).data; } catch { /* optional */ }
-          if (alive) setSt({ ticket, report, notifications: [] });
+          let history = [];
+          try { history = (await api.get("/audit", { params: { ticketId: id } })).data.items; } catch { /* optional */ }
+          if (alive) setSt({ ticket, report, notifications: [], history });
         }
       } catch (e) {
         if (alive) setSt({ error: errMsg(e, "We could not load this issue right now. Please try again.") });
       }
     })();
     return () => { alive = false; };
-  }, [mode, id, open]);
+  }, [mode, id, open, nonce]);
   return st;
 }
 
@@ -108,8 +114,8 @@ const Section = ({ title, children, testid }) => (
   </section>
 );
 
-function Body({ mode, st }) {
-  const { ticket: t, report: r, notifications = [] } = st;
+function Body({ mode, st, onChanged }) {
+  const { ticket: t, report: r, notifications = [], history = [] } = st;
   const trackingId = mode === "citizen" ? r?.id || t.reportIds[0] : t.id;
   const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const others = t.reportCount - 1;
@@ -126,7 +132,7 @@ function Body({ mode, st }) {
       {mode === "citizen" && <p className="text-xs text-slate-500">Ticket {t.id}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusChip status={t.status} friendly />
-        <PriorityBadge level={t.priority.level} total={t.priority.total} />
+        <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
         {t.mock && <MockAiBadge />}
         {t.seeded && <SeededBadge />}
       </div>
@@ -180,6 +186,8 @@ function Body({ mode, st }) {
         {mode === "admin" && t.aiWhy && <div className="mt-2"><AiWhy text={t.aiWhy} mock={t.mock} seeded={t.seeded} /></div>}
       </Section>
 
+      {mode === "citizen" && t.status === "NEEDS_EVIDENCE" && <AddEvidence ticket={t} reportId={trackingId} onDone={onChanged} />}
+
       {mode === "citizen" && (
         <Section title="Updates for you" testid="detail-notifications">
           {notifications.length === 0 && <p className="text-sm text-slate-600">No updates yet.</p>}
@@ -195,11 +203,82 @@ function Body({ mode, st }) {
       )}
 
       {mode === "admin" && (
-        <Section title="Actions" testid="detail-actions">
-          <div className="rounded-2xl border-2 border-dashed border-slate-300 p-4 text-sm text-slate-500">Admin actions will appear here in a later phase.</div>
-        </Section>
+        <>
+          <Section title="Actions" testid="detail-actions"><AdminActions ticket={t} onChanged={onChanged} /></Section>
+          <Section title="History" testid="detail-history"><History items={history} /></Section>
+        </>
       )}
     </div>
+  );
+}
+
+const ACTION_TEXT = {
+  ticket_confirmed: "Confirmed", ticket_rejected: "Rejected", evidence_requested: "More evidence requested", evidence_added: "Evidence added by reporter",
+  ticket_transferred: "Transferred department", ticket_referred_external: "Referred to external agency", worker_assigned: "Worker assigned",
+  worker_reassigned: "Worker reassigned", mapping_error_flagged: "Routing mismatch flagged", ticket_merged: "Tickets merged", ticket_split: "Report split off",
+  ticket_kept_separate: "Kept separate", ticket_created: "Ticket created", report_merged_into_ticket: "Report added", demo_seed: "Demo data loaded",
+};
+
+function History({ items }) {
+  if (!items.length) return <p data-testid="history-empty" className="text-sm text-slate-600">No history yet.</p>;
+  return (
+    <ul data-testid="history-list" className="space-y-2">
+      {items.map((a, i) => {
+        const o = a.oldValue || {}; const n = a.newValue || {};
+        const change = [["status", "Status"], ["department", "Department"], ["assignedWorkerId", "Worker"]]
+          .filter(([k]) => o[k] !== undefined && n[k] !== undefined && o[k] !== n[k]).map(([k, l]) => `${l}: ${o[k] ?? "none"} → ${n[k] ?? "none"}`).join(" · ");
+        return (
+          <li key={`${a.ts}-${i}`} data-testid={`history-item-${a.action}`} className="rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs text-slate-800">
+            <p className="font-semibold text-slate-900">{ACTION_TEXT[a.action] || a.action.replace(/_/g, " ")}</p>
+            <p className="text-slate-500">{a.actorName} ({a.role}) · {format(new Date(a.ts), "d MMM yyyy, h:mm a")}</p>
+            {change && <p className="mt-0.5">{change}</p>}
+            {a.reason && <p className="mt-0.5 text-slate-600">Reason: {a.reason}</p>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function AddEvidence({ ticket: t, reportId, onDone }) {
+  const cfg = useConfig();
+  const [blob, setBlob] = useState(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      if (blob) fd.append("photo", blob, "evidence.jpg");
+      fd.append("text", text);
+      await api.post(`/tracking/${encodeURIComponent(reportId)}/evidence`, fd);
+      toast.success("Thank you. Your extra evidence was added.");
+      onDone?.();
+    } catch (e) {
+      toast.error(errMsg(e, "We could not add that right now. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Section title="More evidence needed" testid="detail-add-evidence">
+      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">
+        <p data-testid="evidence-request-note" className="font-semibold">{t.evidenceRequest?.note || "An officer asked for one more photo or note."}</p>
+        <div className="mt-3">
+          {blob ? (
+            <p data-testid="evidence-photo-ready" className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
+              <Check className="h-4 w-4" /> Photo ready <button type="button" onClick={() => setBlob(null)} className="underline">Retake</button>
+            </p>
+          ) : <CameraCapture onCapture={(b) => setBlob(b)} allowGallery={!!cfg?.ALLOW_GALLERY_UPLOAD} />}
+        </div>
+        <textarea data-testid="evidence-text-input" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={500}
+          placeholder="Add a short note (optional if you add a photo)" className="mt-3 w-full rounded-lg border-2 border-slate-300 bg-white p-3 text-base" />
+        <button type="button" data-testid="evidence-submit-button" onClick={send} disabled={busy || (!blob && !text.trim())}
+          className="mt-3 inline-flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-6 text-base font-semibold text-white disabled:opacity-60">
+          {busy ? "Sending…" : "Send extra evidence"}
+        </button>
+      </div>
+    </Section>
   );
 }
 
@@ -212,8 +291,10 @@ function Loading() {
   );
 }
 
-export default function TicketDetail({ open, onClose, mode, id }) {
-  const st = useDetail(mode, id, open);
+export default function TicketDetail({ open, onClose, mode, id, onChanged }) {
+  const [nonce, setNonce] = useState(0);
+  const st = useDetail(mode, id, open, nonce);
+  const refresh = () => { setNonce((n) => n + 1); onChanged?.(); };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent data-testid="ticket-detail-dialog"
@@ -224,7 +305,7 @@ export default function TicketDetail({ open, onClose, mode, id }) {
         </div>
         {st.loading && <Loading />}
         {st.error && <p data-testid="detail-error" className="m-5 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">{st.error}</p>}
-        {st.ticket && <Body mode={mode} st={st} />}
+        {st.ticket && <Body mode={mode} st={st} onChanged={refresh} />}
       </DialogContent>
     </Dialog>
   );

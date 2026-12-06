@@ -52,8 +52,13 @@ export const TAB_DEFS = [
   { key: "review", label: "Review", statuses: [], blurb: "Tickets flagged by neighbour votes or by a text/image conflict." },
 ];
 
-export const inTab = (tab, t) =>
-  tab.key === "review" ? t.flaggedForReview || t.evidenceStatus === "REVIEW_REQUIRED" : tab.statuses.includes(t.status);
+export const DEPARTMENTS = ["Roads & Traffic", "Water Supply (Hydraulic)", "Drainage & Stormwater", "Solid Waste & Sanitation", "General Maintenance", "External agency"];
+
+export const inTab = (tab, t) => {
+  if (tab.key === "review") return t.flaggedForReview || t.evidenceStatus === "REVIEW_REQUIRED";
+  if (tab.key === "new") return tab.statuses.includes(t.status) && !t.assignedWorkerId;
+  return tab.statuses.includes(t.status);
+};
 
 export const FRIENDLY_STATUS = {
   NEW: "Pending Community Verification",
