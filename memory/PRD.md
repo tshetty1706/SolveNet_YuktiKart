@@ -34,3 +34,7 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Citizen: success screen with copyable tracking ID, My reports list, notifications page; Admin: read-only ticket lists per tab + grey "Not yet ranked" map markers
 - Images stored locally in /app/backend/uploads (original + display copy), served at /api/media; Cloudinary not wired (no env var present)
 - Not built (later phases): text engine, real AI, fusion, duplicates, routing/POI, priority engine, admin actions, track page, feed
+
+## Phase 2 – Text engine (2026-12)
+- `backend/text_engine.py`: `analyze_text()` rule-based (English/Hindi/Marathi/Hinglish) → categories[], urgency, flags[], matched keywords. Not yet wired into reports (fusion is Phase 4).
+- 13 unit tests in `backend/tests/test_text_engine.py` (all pass).
