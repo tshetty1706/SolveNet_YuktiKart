@@ -27,16 +27,16 @@ export default function Landing() {
         </nav>
       </header>
 
-      <section className="mx-auto grid max-w-5xl gap-8 px-5 pb-10 pt-6 md:grid-cols-2 md:items-center">
+      <section className="mx-auto grid max-w-5xl gap-8 px-5 pb-6 pt-4 md:grid-cols-2 md:items-center md:pb-4 md:pt-2">
         <div className="sn-rise">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{t("land.kicker")}</p>
-          <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+          <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 md:text-3xl lg:text-4xl">
             {t("land.title")}
           </h1>
           <p className="mt-4 max-w-md text-lg leading-relaxed text-slate-700">
             {t("land.sub")}
           </p>
-          <div className="mt-6 flex max-w-sm flex-col gap-3">
+          <div className="mt-5 flex max-w-sm flex-col gap-3">
             <Link to="/register" data-testid="landing-register-button" className={primaryBtn}>
               <UserPlus className="h-5 w-5" /> {t("land.register")}
             </Link>
@@ -48,8 +48,8 @@ export default function Landing() {
         <HeroGraphic className="h-auto w-full rounded-2xl shadow-lg sn-rise" />
       </section>
 
-      <section className="mx-auto max-w-5xl px-5 pb-10" data-testid="explainer-steps">
-        <h2 className="mb-4 text-2xl font-bold text-slate-900">{t("land.how")}</h2>
+      <section className="mx-auto max-w-5xl px-5 pb-6" data-testid="explainer-steps">
+        <h2 className="mb-3 text-2xl font-bold text-slate-900">{t("land.how")}</h2>
         <div className="grid gap-4 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} data-testid={`explainer-step-${s.n}`} className="sn-rise rounded-xl border border-slate-200 bg-white p-5 shadow-sm" style={{ animationDelay: `${i * 100}ms` }}>
