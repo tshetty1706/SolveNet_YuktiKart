@@ -49,6 +49,13 @@ export function AdminTabPage() {
                 </p>
               )}
               <div className="mt-2"><AiWhy text={t.aiWhy} mock={t.mock} /></div>
+              <div data-testid={`ticket-fusion-${t.id}`} className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
+                <span className="font-mono font-semibold uppercase text-slate-500">Category check{t.fusionConsistency ? ` · ${t.fusionConsistency}` : ""}: </span>{t.fusionReason}
+              </div>
+              <div data-testid={`ticket-evidence-${t.id}`} className="mt-1 text-xs text-slate-600">
+                <span className="font-mono font-semibold uppercase text-slate-500">Evidence {t.evidenceStatus}: </span>{t.evidenceReason || "—"}
+                {t.captureSource ? ` · captured via ${t.captureSource}` : ""}
+              </div>
             </div>
           </li>
         ))}

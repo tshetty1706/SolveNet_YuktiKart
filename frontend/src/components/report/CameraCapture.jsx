@@ -46,7 +46,7 @@ export default function CameraCapture({ onCapture, allowGallery = false }) {
     const blob = await compressToJpeg(v, v.videoWidth, v.videoHeight);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     setBusy(false);
-    if (blob) onCapture(blob);
+    if (blob) onCapture(blob, "in_app_camera");
   };
 
   const pickFile = async (e) => {
@@ -55,7 +55,7 @@ export default function CameraCapture({ onCapture, allowGallery = false }) {
     setBusy(true);
     const blob = await fileToCompressedBlob(f);
     setBusy(false);
-    if (blob) onCapture(blob);
+    if (blob) onCapture(blob, "demo_gallery");
   };
 
   return (

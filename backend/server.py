@@ -20,9 +20,11 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
 import ai_models  # noqa: E402
+import fusion  # noqa: E402
 import config  # noqa: E402
 import report_service  # noqa: E402
 import seed  # noqa: E402
+from text_engine import analyze_text  # noqa: E402
 from auth_service import AuthService  # noqa: E402
 
 client = AsyncIOMotorClient(os.environ["MONGO_URL"], tz_aware=True)
@@ -281,9 +283,17 @@ async def create_report(
     category: str = Form(...),
     text: str = Form(""),
     capturedAt: Optional[str] = Form(None),
+    captureSource: str = Form("in_app_camera"),
+    placeName: str = Form(""),
     user: dict = Depends(require_role("citizen")),
 ):
     text = text.strip()[:500]
+    place_name = placeName.strip()[:160]
+    if captureSource == "demo_gallery":
+        if not config.ALLOW_GALLERY_UPLOAD:
+            raise HTTPException(403, "Gallery uploads are turned off. Please use the in-app camera.")
+    else:
+        captureSource = "in_app_camera"
     if category not in REPORT_CATEGORIES:
         raise HTTPException(422, "Please choose a valid category.")
     if category == "OTHER" and len(text) < 3:
@@ -328,8 +338,11 @@ async def create_report(
     }
     ward = await detect_ward(lat, lng)
     ward_reason = f"Inside {ward} polygon (simplified demo geometry)" if ward else "Outside jurisdiction / manual selection needed"
-    dept = seed.DEPT[category]
-    cat_label = CATEGORY_NAMES[category]
+    text_res = analyze_text(text)
+    fz = fusion.fuse(text_res, bool(text), det, route, category)
+    final_cat = fz["category"]
+    dept = seed.DEPT[final_cat]
+    cat_label = CATEGORY_NAMES[final_cat]
     try:
         captured = datetime.fromisoformat(capturedAt.replace("Z", "+00:00")) if capturedAt else now
     except ValueError:
@@ -338,22 +351,26 @@ async def create_report(
     rid = f"SLV-{await report_service.next_seq(db, 'report')}"
     tid = f"INC-{await report_service.next_seq(db, 'ticket')}"
     point = {"type": "Point", "coordinates": [lng, lat]}
-    fusion = (f"Category chosen by citizen: {cat_label}. {'MOCK AI' if route['mock'] else 'AI'} suggested {CATEGORY_NAMES[route['category']]} "
-              f"({route['confidence']}). Text/image fusion arrives in a later phase.")
-    ev_status = "FLAGGED" if flags else "OK"
+    fusion_reason = fz["reason"]
+    if fz["reviewRequired"]:
+        flags.insert(0, "REVIEW_REQUIRED")
+        reasons.insert(0, fusion_reason)
+    ev_status = "REVIEW_REQUIRED" if fz["reviewRequired"] else ("FLAGGED" if flags else "OK")
     ev_reason = " ".join(reasons) if reasons else "No evidence-quality concerns."
     report = {
         "id": rid, "userId": user["id"], "ticketId": tid, "createdAt": now, "capturedAt": captured,
         "mediaUrl": shown_url, "originalUrl": orig_url, "mediaHash": a["sha256"], "pHash": a["pHash"],
-        "blurScore": a["blurScore"], "captureSource": "in_app_camera", "location": point,
+        "blurScore": a["blurScore"], "captureSource": captureSource, "location": point, "placeName": place_name,
         "locationAccuracyM": accuracy, "locationSource": locationSource, "locationConfidence": loc_conf,
-        "text": text, "aiResult": ai, "textResult": None, "category": category, "fusionReason": fusion,
+        "text": text, "aiResult": ai, "textResult": text_res, "category": category, "finalCategory": final_cat,
+        "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"], "fusionCode": fz["code"],
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
     }
     ai_why = (f"{'MOCK AI' if ai_is_mock else 'AI'}: router suggests {route['label']} ({route['confidence']}); detector found {det['count']} "
-              f"object(s). Category chosen by citizen: {cat_label}.")
+              f"object(s). {fusion_reason}")
     ticket = {
-        "id": tid, "categories": [category], "primaryCategory": category, "department": dept, "ward": ward,
+        "id": tid, "categories": list(dict.fromkeys([final_cat] + text_res["categories"] + fz["alsoCategories"])),
+        "primaryCategory": final_cat, "department": dept, "ward": ward,
         "location": point, "placeName": ward or "Outside covered wards", "reportIds": [rid],
         "evidenceReports": [{"reportId": rid, "userId": user["id"], "photoUrl": shown_url, "text": text, "timestamp": now}],
         "otherReportsCount": 0, "status": "NEW",
@@ -364,8 +381,9 @@ async def create_report(
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
         "locationConfidence": loc_conf, "aiResult": ai, "aiWhy": ai_why, "severityReason": ai_why,
         "duplicateReason": "Duplicate check arrives in a later phase",
-        "routingReason": f"{category} → {dept} (simple category mapping; full routing arrives in a later phase)",
-        "wardReason": ward_reason, "fusionReason": fusion, "photoLabel": None, "mediaUrl": shown_url, "text": text,
+        "routingReason": f"{final_cat} → {dept} (simple category mapping; full routing arrives in a later phase)",
+        "wardReason": ward_reason, "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"],
+        "fusionCode": fz["code"], "textResult": text_res, "captureSource": captureSource, "photoLabel": None, "mediaUrl": shown_url, "text": text,
         "createdAt": now, "updatedAt": now,
     }
     place = ward or "outside covered wards"
@@ -383,7 +401,10 @@ async def create_report(
                                    "oldValue": None, "newValue": {"status": "NEW", "reportId": rid}, "reason": "Citizen report", "ts": now})
     return {
         "trackingId": rid, "ticketId": tid, "status": "NEW", "citizenStatus": CITIZEN_STATUS["NEW"],
-        "ward": ward, "wardReason": ward_reason, "category": category, "categoryLabel": cat_label,
+        "ward": ward, "wardReason": ward_reason, "category": final_cat, "categoryLabel": cat_label,
+        "citizenCategory": category, "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"],
+        "reviewRequired": fz["reviewRequired"], "evidenceStatus": ev_status, "captureSource": captureSource,
+        "placeName": place_name, "locationSource": locationSource, "locationAccuracyM": accuracy,
         "department": dept, "evidenceFlags": flags, "evidenceReason": ev_reason, "lowQuality": a["lowQuality"],
         "locationConfidence": loc_conf, "mediaUrl": shown_url,
         "message": "Updates will appear under Notifications in this app.",

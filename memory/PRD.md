@@ -43,3 +43,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Weights copied to /app/models (SHA-256 verified): pothole_best.pt (YOLOv8n detector), router_best.pt (YOLOv8n-cls). Env: MODEL_PATH, ROUTER_MODEL_PATH, ROUTER_LABELS (fallback only; class names read from model.names).
 - `backend/ai_models.py`: ultralytics loaders (CPU), `/api/ai/detect` (boxes, coverage, annotated image URL), `/api/ai/route`, `/api/ai/model-info`; per-model deterministic mock fallback (mock:true) if weights are missing/broken.
 - MOCK AI badge now shows only where `mock` is true (seeded tickets stay mock; new reports use real AI).
+
+## Phase 4 – Fusion + evidence + location fixes (2026-12)
+- `backend/fusion.py` (+ tests/test_fusion.py): text engine + router/detector fusion → category, consistency (consistent/uncertain/mismatch), REVIEW_REQUIRED (IMAGE_UNCLEAR_NO_TEXT, TEXT_IMAGE_CATEGORY_CONFLICT), plain-English fusionReason stored on report + ticket and shown in result screen and admin cards
+- evidenceStatus (OK/FLAGGED/REVIEW_REQUIRED) + evidenceReason shown; captureSource stored (demo_gallery only when ALLOW_GALLERY_UPLOAD)
+- Report screen: GPS requested on open (high accuracy, 15 s timeout), home pin never used, pin fallback needs explicit confirm, Location check panel (Nominatim → ward → coords, accuracy wording, mini map with accuracy circle, recheck button), result line "Reported at …"

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { LocationCheckCard, SOURCE_LABELS } from "@/components/report/LocationCheckCard";
+import { usePlaceName } from "@/lib/usePlaceName";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Copy, Loader2, MapPin, RefreshCw, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, RefreshCw, ShieldAlert } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
 import { useConfig } from "@/lib/useConfig";
 import { CATEGORY_LABELS } from "@/lib/civic";
 import { Switch } from "@/components/ui/switch";
@@ -15,26 +16,24 @@ import { fieldCls, outlineBtn, primaryBtn } from "@/components/common/ui-bits";
 
 const CATS = ["ROAD_DAMAGE", "SOLID_WASTE", "DRAINAGE", "WATER_LEAKAGE", "OTHER"];
 const PRESETS = [
-  { key: "home", label: "My home pin" },
   { key: "school", label: "Kalyan East – near Holy Cross School", lat: 19.24063, lng: 73.15036 },
   { key: "thane", label: "Thane – near Civil Hospital", lat: 19.1902, lng: 72.9701 },
   { key: "outside", label: "Outside covered wards (Pune)", lat: 18.5204, lng: 73.8567 },
 ];
 
-const useGps = (enabled) => {
+const useGps = (enabled, tick) => {
   const [gps, setGps] = useState({ status: "locating" });
-  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     setGps({ status: "locating" });
     if (!navigator.geolocation) return setGps({ status: "unavailable" });
     navigator.geolocation.getCurrentPosition(
       (p) => setGps({ status: "ok", lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      (e) => setGps({ status: e.code === 1 ? "denied" : "unavailable" }),
+      (e) => setGps({ status: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   }, [enabled, tick]);
-  return [gps, () => setTick((t) => t + 1)];
+  return gps;
 };
 
 function Done({ result }) {
@@ -65,6 +64,16 @@ function Done({ result }) {
           <div className="flex justify-between"><dt>Ward</dt><dd data-testid="result-ward">{result.ward || "Outside covered wards"}</dd></div>
           <div className="flex justify-between"><dt>Status</dt><dd data-testid="result-status" className="font-semibold">{result.citizenStatus}</dd></div>
         </dl>
+        <p data-testid="result-location" className="mt-3 text-sm text-slate-700">
+          Reported at {result.placeName || result.ward || "your location"}
+          {result.locationAccuracyM != null && ` · GPS accuracy about ${Math.round(result.locationAccuracyM)} m`} · source {SOURCE_LABELS[result.locationSource]}
+        </p>
+        <div data-testid="result-fusion" className="mt-3 rounded-lg bg-white p-3 text-sm text-slate-800">
+          <p className="font-mono text-xs uppercase tracking-wider text-slate-500">Category check · {result.fusionConsistency}</p>
+          <p data-testid="result-fusion-reason" className="mt-1">{result.fusionReason}</p>
+          {result.reviewRequired && <p data-testid="result-review-required" className="mt-1 font-semibold text-amber-800">A reviewer will double-check this report.</p>}
+        </div>
+        <p data-testid="result-evidence" className="mt-2 text-xs text-slate-600">Evidence: {result.evidenceStatus} · {result.evidenceReason}</p>
         <p data-testid="result-message" className="mt-4 text-sm font-medium text-slate-800">{result.message}</p>
         <p className="mt-1 text-xs text-slate-600">Ready for Authority Review. Nothing has been submitted to any government system.</p>
       </div>
@@ -82,7 +91,6 @@ function Done({ result }) {
 }
 
 export default function ReportPage() {
-  const { user } = useAuth();
   const cfg = useConfig();
   const [photo, setPhoto] = useState(null);
   const [analysis, setAnalysis] = useState({ loading: false });
@@ -92,10 +100,13 @@ export default function ReportPage() {
   const [preset, setPreset] = useState("school");
   const [simAcc, setSimAcc] = useState(10);
   const [pin, setPin] = useState(null);
+  const [pinConfirmed, setPinConfirmed] = useState(false);
+  const [captureSource, setCaptureSource] = useState("in_app_camera");
+  const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const capturedAt = useRef(null);
-  const [gps, retryGps] = useGps(!!photo && !simulate);
+  const gps = useGps(!simulate, tick);
 
   const analyze = useCallback(async (blob) => {
     setAnalysis({ loading: true });
@@ -110,7 +121,8 @@ export default function ReportPage() {
     }
   }, []);
 
-  const onCapture = (blob) => {
+  const onCapture = (blob, source = "in_app_camera") => {
+    setCaptureSource(source);
     capturedAt.current = new Date().toISOString();
     setPhoto({ blob, url: URL.createObjectURL(blob) });
     setCategory(null);
@@ -121,18 +133,19 @@ export default function ReportPage() {
     setPhoto(null);
     setAnalysis({ loading: false });
     setPin(null);
+    setPinConfirmed(false);
   };
 
   let loc = null;
   if (simulate) {
     const p = PRESETS.find((x) => x.key === preset);
-    const base = p.key === "home" ? user.homePin : p;
-    if (base) loc = { lat: base.lat, lng: base.lng, accuracy: simAcc, source: "simulated" };
+    loc = { lat: p.lat, lng: p.lng, accuracy: simAcc, source: "simulated" };
   } else if (gps.status === "ok") loc = { lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy, source: "gps" };
-  else if (pin) loc = { lat: pin.lat, lng: pin.lng, accuracy: null, source: "pin" };
+  else if (pin && pinConfirmed) loc = { lat: pin.lat, lng: pin.lng, accuracy: null, source: "pin" };
 
-  const needPin = !simulate && (gps.status === "denied" || gps.status === "unavailable");
-  const weakGps = loc?.accuracy != null && loc.accuracy > (cfg?.GPS_MAX_ACCURACY_M ?? 50);
+  const place = usePlaceName(loc, tick);
+  const needPin = !simulate && ["denied", "unavailable", "timeout"].includes(gps.status);
+  const recheck = () => { setPinConfirmed(false); setTick((t) => t + 1); };
   const scanning = analysis.loading || (!simulate && gps.status === "locating");
   const otherOk = category !== "OTHER" || text.trim().length >= 3;
   const canSubmit = photo && loc && category && otherOk && !busy && !analysis.loading;
@@ -149,6 +162,8 @@ export default function ReportPage() {
       fd.append("category", category);
       fd.append("text", text);
       fd.append("capturedAt", capturedAt.current);
+      fd.append("captureSource", captureSource);
+      fd.append("placeName", place?.name || `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`);
       setResult((await api.post("/reports", fd)).data);
     } catch (e) {
       toast.error(errMsg(e, "Could not send your report."));
@@ -176,6 +191,8 @@ export default function ReportPage() {
               <RefreshCw className="h-4 w-4" /> Retake photo
             </button>
           </div>
+
+          <LocationCheckCard id="top" loc={loc} place={place} status={gps.status} onRecheck={recheck} />
 
           {scanning && (
             <div data-testid="analyzing-skeleton" className="space-y-2">
@@ -221,27 +238,16 @@ export default function ReportPage() {
 
           <section data-testid="location-section">
             <h2 className="mb-2 text-lg font-semibold text-slate-900">Location</h2>
-            {!simulate && gps.status === "locating" && <p className="text-sm text-slate-600">Getting your GPS position…</p>}
-            {loc && (
-              <p data-testid="location-summary" className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-3 text-sm font-medium text-slate-800">
-                <MapPin className="h-4 w-4" />
-                {loc.source === "gps" && `GPS fix, accuracy about ${Math.round(loc.accuracy)} m`}
-                {loc.source === "simulated" && `Simulated location, accuracy ${loc.accuracy} m`}
-                {loc.source === "pin" && "Pin placed on the map"}
-              </p>
-            )}
-            {weakGps && (
-              <p data-testid="gps-weak-warning" className="mt-2 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                <AlertTriangle className="h-4 w-4 shrink-0" /> GPS signal is weak (about {Math.round(loc.accuracy)} m). Move to open sky for a better fix. You can still send; the report will be marked low location confidence.
-              </p>
-            )}
             {needPin && (
               <div data-testid="pin-fallback" className="mt-2">
                 <p className="mb-2 text-sm text-slate-700">
-                  {gps.status === "denied" ? "Location permission was denied." : "GPS is not available."} Tap the map to drop a pin on the issue.
+                  {gps.status === "denied" ? "Location permission was denied." : gps.status === "timeout" ? "Location timed out." : "GPS is not available."} Tap the map to drop a pin on the issue, then confirm it.
                 </p>
-                <HomePinPicker value={pin} onChange={setPin} center={user.homePin ? [user.homePin.lat, user.homePin.lng] : undefined} />
-                <button type="button" data-testid="gps-retry-button" onClick={retryGps} className="mt-2 h-12 rounded-lg border-2 border-slate-300 bg-white px-4 text-sm font-semibold">Try GPS again</button>
+                <HomePinPicker value={pin} onChange={(p) => { setPin(p); setPinConfirmed(false); }} />
+                <button type="button" data-testid="pin-confirm-button" disabled={!pin || pinConfirmed} onClick={() => setPinConfirmed(true)}
+                  className="mt-2 h-12 w-full rounded-lg bg-[#0D2C54] px-4 text-sm font-semibold text-white disabled:opacity-60">
+                  {pinConfirmed ? "Pin confirmed" : "Confirm this pin location"}
+                </button>
               </div>
             )}
 
@@ -249,12 +255,12 @@ export default function ReportPage() {
               <div data-testid="simulate-panel" className="mt-3 rounded-xl border-2 border-dashed border-violet-300 bg-violet-50 p-3">
                 <label className="flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-violet-900">Simulate location (demo)</span>
-                  <Switch data-testid="simulate-location-switch" checked={simulate} onCheckedChange={setSimulate} />
+                  <Switch data-testid="simulate-location-switch" checked={simulate} onCheckedChange={(v) => { setSimulate(v); setTick((t) => t + 1); }} />
                 </label>
                 {simulate && (
                   <div className="mt-3 space-y-2">
                     <select data-testid="simulate-preset-select" value={preset} onChange={(e) => setPreset(e.target.value)} className={`${fieldCls} h-12`}>
-                      {PRESETS.filter((p) => p.key !== "home" || user.homePin).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+                      {PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
                     </select>
                     <select data-testid="simulate-accuracy-select" value={simAcc} onChange={(e) => setSimAcc(Number(e.target.value))} className={`${fieldCls} h-12`}>
                       <option value={10}>Good GPS accuracy (10 m)</option>
@@ -266,12 +272,14 @@ export default function ReportPage() {
             )}
           </section>
 
+          <LocationCheckCard id="submit" loc={loc} place={place} status={gps.status} onRecheck={recheck} />
+
           <button data-testid="report-submit-button" onClick={submit} disabled={!canSubmit} className={primaryBtn}>
             {busy && <Loader2 className="h-5 w-5 animate-spin" />} Submit report
           </button>
           {!canSubmit && !busy && (
             <p data-testid="submit-hint" className="text-center text-xs text-slate-500">
-              {!loc ? "Waiting for a location." : !category ? "Choose a category." : !otherOk ? "Describe the issue for 'Other'." : "Preparing…"}
+              {!loc ? (needPin ? "Drop and confirm a pin on the map." : "Waiting for a location.") : !category ? "Choose a category." : !otherOk ? "Describe the issue for 'Other'." : "Preparing…"}
             </p>
           )}
           {analysis.data?.suggestion.mock && (
