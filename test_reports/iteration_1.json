@@ -1,0 +1,41 @@
+{
+  "summary": "SolveNet Phase 0 full test (backend + frontend). Backend: 20/20 pytest tests passed (health, demo logins for all 4 roles, register w/ ward auto-detect, 409 duplicate, 422 short pw / consent false / bad phone, outside-coverage ward null, 10-fail lockout -> 429 on throwaway user (also blocks correct pw while locked), signup rate limit 6th -> 429, ticket scoping 7 vs 15, 403 citizen/worker, 401 no/invalid token, per-ticket scope 404, seed checks INC-1001..1008, AI mock detect/route deterministic + mock:true + model-info, worker tasks INC-1008/1012 sorted by priority, wards detect, Mongo collections + 2dsphere indexes, no passwordHash leaks). Frontend: landing 3 steps + Register/Login, unauth redirect to /login, demo one-tap login cards for all 4 accounts, citizen home big buttons/bell/unread/profile/placeholders with back buttons/notifications/logout, role isolation redirects (citizen->/citizen, admin->/admin/new, worker->/worker), register UI (map click + drop-at-centre, ward display, nearby toggle persisted, consent gates submit, duplicate shows toast), admin tabs + count badges + placeholders, Reset demo dialog cancel/confirm + toast, admin map 7 markers (Roads/KE) and 15 (admin_all, all in viewport after fitBounds), colours by priority, popup with ID/category/status/priority/MOCK AI badge/why + safety rule, legend counts, worker shell with placeholder photos and Google Maps Navigate links. All requested features work.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/register", "issue": "Sign-up rate limit is trivially bypassable: client_ip() trusts the FIRST X-Forwarded-For entry, which is client-supplied (ingress appends). Verified: ~9 registrations from the same machine succeeded by sending a random X-Forwarded-For per request. Use the last/right-most trusted hop (or ingress-set header like X-Real-IP) instead."},
+      {"endpoint": "POST /api/auth/register", "issue": "_hit_signup counter increments before the duplicate-phone check, so 409 duplicate attempts consume the 5/hour quota; also the read-then-$inc is not atomic (concurrent requests can exceed limit). Consider find_one_and_update with $inc + conditional."},
+      {"endpoint": "POST /api/auth/login", "issue": "After 15-min lockout expires, count stays at >=10 if still within 1h of lastAttemptAt, so a single further wrong password immediately re-locks for 15 min (count reset only on success). Probably acceptable but likely unintended; reset count when lockout expires."},
+      {"endpoint": "seed WARDS / GET /api/wards/detect", "issue": "Ward rectangles share edges (e.g. lng 73.13, lat 19.23); points exactly on a boundary may match multiple wards with $geoIntersects and find_one returns an arbitrary one. Low impact for demo."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin map (/admin/map)", "issues": ["Kalyan East markers overlap heavily (7 within ~60 m) even at fitBounds maxZoom 16; for admin_all at city zoom ~12 markers become one blob. Consider maxZoom 18 for small bounds, marker clustering or spiderfy."]},
+      {"screen": "Priority colours", "issues": ["P2 orange and P3 amber (rgb 217,119,6) look very similar on the map pins/legend; consider a more distinct amber/yellow for P3."]},
+      {"screen": "Worker shell", "issues": ["Duplicate data-testids across cards (photo-placeholder, priority-badge-P3/P4) — not unique per task; suffix with ticket id for robust testing."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_solvenet_phase0.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix client_ip() to not trust client-supplied first X-Forwarded-For entry (signup rate limit bypass)",
+    "Optional: make signup rate-limit atomic and do duplicate-phone check before consuming quota",
+    "Optional: reset login fail count when lockout expires",
+    "Optional UX: improve marker overlap on admin map (higher maxZoom / clustering) and differentiate P2 vs P3 colours"
+  ],
+  "critical_code_review_comments": [
+    "server.py client_ip uses fwd.split(',')[0] -> spoofable",
+    "auth_service._hit_signup: non-atomic find+inc; called before duplicate check",
+    "server.py uses deprecated @app.on_event startup/shutdown (use lifespan) - cosmetic",
+    "demo/reset re-hashes demo passwords with bcrypt on every call (3 hashes, fine) and inserts an audit_log row each time - fine"
+  ],
+  "updated_files": ["/app/backend/tests/test_solvenet_phase0.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "From /app/memory/test_credentials.md - all 4 demo accounts work",
+  "seed_data_creation": "Created 9 TEST_ citizen users (phones starting 7/8) during tests; all deleted afterwards by id along with their login auth_attempts rows. Demo Reset (POST /api/demo/reset) was clicked once via UI (upsert-only, restores seed). Signup auth_attempts rows keyed by fake 10.x.x.x IPs left in place (harmless).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<from frontend/.env> python -m pytest tests/test_solvenet_phase0.py. pytest.ini uses xdist. Tests use random X-Forwarded-For per registration to avoid the 5/h IP signup limit (works only because XFF is spoofable - if main agent fixes client_ip, registration tests will hit the limit after 5 sign-ups/h from the test machine; adjust then). Lockout test uses a throwaway registered user. Clean up TEST_ users by id after running."
+}

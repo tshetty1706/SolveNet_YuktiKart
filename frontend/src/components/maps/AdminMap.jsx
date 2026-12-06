@@ -55,7 +55,7 @@ export default function AdminMap({ tickets }) {
       });
       L.marker([t.lat, t.lng], { icon, title: t.id }).bindPopup(popupHtml(t), { className: "sn-popup", maxWidth: 300 }).addTo(layer);
     });
-    if (tickets.length) map.fitBounds(L.latLngBounds(tickets.map((t) => [t.lat, t.lng])).pad(0.2), { maxZoom: 16 });
+    if (tickets.length) map.fitBounds(L.latLngBounds(tickets.map((t) => [t.lat, t.lng])).pad(0.2), { maxZoom: 17 });
   }, [tickets]);
 
   return <div ref={el} data-testid="admin-map" className="h-[68vh] min-h-[420px] w-full rounded-xl border-2 border-slate-300" />;

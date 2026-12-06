@@ -1,7 +1,7 @@
 export const PRIORITY = {
   P1: { label: "P1 Critical", color: "#DC2626", cls: "bg-red-100 text-red-800 border-red-500" },
   P2: { label: "P2 High", color: "#EA580C", cls: "bg-orange-100 text-orange-900 border-orange-500" },
-  P3: { label: "P3 Moderate", color: "#D97706", cls: "bg-amber-100 text-amber-900 border-amber-500" },
+  P3: { label: "P3 Moderate", color: "#EAB308", cls: "bg-yellow-100 text-yellow-900 border-yellow-500" },
   P4: { label: "P4 Routine", color: "#16A34A", cls: "bg-emerald-100 text-emerald-900 border-emerald-500" },
 };
 

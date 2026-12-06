@@ -85,6 +85,8 @@ class AuthService:
         rec = await self.db.auth_attempts.find_one({"key": phone, "kind": "login"})
         if rec and rec.get("lockedUntil") and _aware(rec["lockedUntil"]) > now:
             raise HTTPException(429, "Too many failed attempts. Please wait a few minutes and try again.")
+        if rec and rec.get("lockedUntil"):
+            rec["count"] = 0
         user = await self.db.users.find_one({"phone": phone}, {"_id": 0})
         if not user or not self.verify_password(password, user["passwordHash"]):
             fresh = rec and _aware(rec["lastAttemptAt"]) > now - timedelta(hours=1)
