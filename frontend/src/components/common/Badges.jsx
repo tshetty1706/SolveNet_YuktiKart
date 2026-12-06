@@ -32,11 +32,11 @@ export const MockAiBadge = () => (
   </span>
 );
 
-export const AiWhy = ({ text }) => (
+export const AiWhy = ({ text, mock = true }) => (
   <div data-testid="ai-why" className="border-l-4 border-violet-600 bg-violet-50 p-3 text-xs leading-relaxed text-slate-800">
     <div className="mb-1 flex items-center gap-2">
-      <MockAiBadge />
-      <span className="font-mono uppercase tracking-wider text-slate-500">Why</span>
+      {mock && <MockAiBadge />}
+      <span className="font-mono uppercase tracking-wider text-slate-500">{mock ? "Why" : "AI · Why"}</span>
     </div>
     {text}
   </div>

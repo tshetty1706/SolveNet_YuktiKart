@@ -48,7 +48,7 @@ export function AdminTabPage() {
                   {t.evidenceFlags.map((f) => <span key={f} className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900">{f}</span>)}
                 </p>
               )}
-              <div className="mt-2"><AiWhy text={t.aiWhy} /></div>
+              <div className="mt-2"><AiWhy text={t.aiWhy} mock={t.mock} /></div>
             </div>
           </li>
         ))}
@@ -71,8 +71,8 @@ export function AdminMapPage() {
         <span data-testid="map-ticket-count" className="rounded-full bg-[#0D2C54] px-3 py-0.5 font-mono text-sm font-bold text-white">
           {data ? `${items.length} tickets` : "loading…"}
         </span>
-        <MockAiBadge />
-        <span className="text-sm text-slate-600">AI output on this page is mocked.</span>
+        {items.some((t) => t.mock) && <MockAiBadge />}
+        {items.some((t) => t.mock) && <span className="text-sm text-slate-600">Tickets marked MOCK AI use mocked AI output.</span>}
       </div>
       <div className="mb-3 flex flex-wrap gap-2" data-testid="map-legend">
         {Object.entries(PRIORITY).map(([k, v]) => (

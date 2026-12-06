@@ -38,3 +38,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 ## Phase 2 – Text engine (2026-12)
 - `backend/text_engine.py`: `analyze_text()` rule-based (English/Hindi/Marathi/Hinglish) → categories[], urgency, flags[], matched keywords. Not yet wired into reports (fusion is Phase 4).
 - 13 unit tests in `backend/tests/test_text_engine.py` (all pass).
+
+## Phase 3 – AI loaders (2026-12)
+- Weights copied to /app/models (SHA-256 verified): pothole_best.pt (YOLOv8n detector), router_best.pt (YOLOv8n-cls). Env: MODEL_PATH, ROUTER_MODEL_PATH, ROUTER_LABELS (fallback only; class names read from model.names).
+- `backend/ai_models.py`: ultralytics loaders (CPU), `/api/ai/detect` (boxes, coverage, annotated image URL), `/api/ai/route`, `/api/ai/model-info`; per-model deterministic mock fallback (mock:true) if weights are missing/broken.
+- MOCK AI badge now shows only where `mock` is true (seeded tickets stay mock; new reports use real AI).

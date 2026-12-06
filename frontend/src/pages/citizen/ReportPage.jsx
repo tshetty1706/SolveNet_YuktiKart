@@ -205,7 +205,7 @@ export default function ReportPage() {
             </div>
             {analysis.data && (
               <div className="mt-3" data-testid="ai-suggestion">
-                <AiWhy text={`Suggested ${CATEGORY_LABELS[analysis.data.suggestion.category]} (${analysis.data.suggestion.label}, confidence ${analysis.data.suggestion.confidence}). ${analysis.data.suggestion.reason} You can change it.`} />
+                <AiWhy mock={analysis.data.suggestion.mock} text={`Suggested ${CATEGORY_LABELS[analysis.data.suggestion.category]} (${analysis.data.suggestion.label}, confidence ${analysis.data.suggestion.confidence}). ${analysis.data.suggestion.reason} You can change it.`} />
               </div>
             )}
             {category === "OTHER" && (
@@ -274,7 +274,9 @@ export default function ReportPage() {
               {!loc ? "Waiting for a location." : !category ? "Choose a category." : !otherOk ? "Describe the issue for 'Other'." : "Preparing…"}
             </p>
           )}
-          <p className="text-center text-xs text-slate-500">AI suggestions are marked <MockAiBadge /> until real models are added.</p>
+          {analysis.data?.suggestion.mock && (
+            <p className="text-center text-xs text-slate-500">AI suggestions are marked <MockAiBadge /> while real models are unavailable.</p>
+          )}
         </div>
       )}
     </div>

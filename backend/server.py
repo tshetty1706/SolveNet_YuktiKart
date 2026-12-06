@@ -19,7 +19,7 @@ from starlette.middleware.cors import CORSMiddleware
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
-import ai_mock  # noqa: E402
+import ai_models  # noqa: E402
 import config  # noqa: E402
 import report_service  # noqa: E402
 import seed  # noqa: E402
@@ -92,6 +92,7 @@ UPLOADS_DIR.mkdir(exist_ok=True)
 async def initial_seed() -> None:
     await ensure_indexes()
     await report_service.ensure_counters(db)
+    await asyncio.to_thread(ai_models.load_all)
     if await db.tickets.count_documents({}, limit=1) == 0:
         await seed.seed_all(db)
 
@@ -261,12 +262,12 @@ async def analyze_report_photo(photo: UploadFile = File(...), user: dict = Depen
     data = await photo.read()
     a = report_service.analyze(data)
     reuse_id, _ = await report_service.find_reuse(db, a["sha256"], a["pHash"])
-    route = ai_mock.mock_route(data)
+    route = await asyncio.to_thread(ai_models.route, data)
     return {
         "blurScore": a["blurScore"], "blurMin": config.BLUR_MIN, "lowQuality": a["lowQuality"],
         "possibleReuse": bool(reuse_id),
         "suggestion": {"category": route["category"], "label": route["label"], "confidence": route["confidence"],
-                       "reason": route["reason"], "mock": True},
+                       "reason": route["reason"], "mock": route["mock"]},
     }
 
 
@@ -316,11 +317,14 @@ async def create_report(
         reasons.append(f"GPS accuracy {round(accuracy)} m is worse than {config.GPS_MAX_ACCURACY_M} m.")
     loc_conf = "low" if low_loc else ("medium" if locationSource == "pin" else "high")
 
-    det, route = ai_mock.mock_detect(data), ai_mock.mock_route(data)
+    det = await asyncio.to_thread(ai_models.detect, data)
+    route = await asyncio.to_thread(ai_models.route, data)
+    ai_is_mock = bool(det["mock"] or route["mock"])
     ai = {
-        "detector": {"count": det["count"], "coverage": det["coverage_fraction"], "max_confidence": det["max_confidence"]},
-        "router": {"label": route["label"], "confidence": route["confidence"], "probs": route["probs"]},
-        "count": det["count"], "coverage": det["coverage_fraction"], "mock": True,
+        "detector": {"count": det["count"], "coverage": det["coverage_fraction"], "max_confidence": det["max_confidence"],
+                     "boxes": det["detections"], "mock": det["mock"]},
+        "router": {"label": route["label"], "confidence": route["confidence"], "probs": route["probs"], "mock": route["mock"]},
+        "count": det["count"], "coverage": det["coverage_fraction"], "mock": ai_is_mock,
     }
     ward = await detect_ward(lat, lng)
     ward_reason = f"Inside {ward} polygon (simplified demo geometry)" if ward else "Outside jurisdiction / manual selection needed"
@@ -334,7 +338,7 @@ async def create_report(
     rid = f"SLV-{await report_service.next_seq(db, 'report')}"
     tid = f"INC-{await report_service.next_seq(db, 'ticket')}"
     point = {"type": "Point", "coordinates": [lng, lat]}
-    fusion = (f"Category chosen by citizen: {cat_label}. MOCK AI suggested {CATEGORY_NAMES[route['category']]} "
+    fusion = (f"Category chosen by citizen: {cat_label}. {'MOCK AI' if route['mock'] else 'AI'} suggested {CATEGORY_NAMES[route['category']]} "
               f"({route['confidence']}). Text/image fusion arrives in a later phase.")
     ev_status = "FLAGGED" if flags else "OK"
     ev_reason = " ".join(reasons) if reasons else "No evidence-quality concerns."
@@ -346,7 +350,7 @@ async def create_report(
         "text": text, "aiResult": ai, "textResult": None, "category": category, "fusionReason": fusion,
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
     }
-    ai_why = (f"MOCK AI: router suggests {route['label']} ({route['confidence']}); detector found {det['count']} "
+    ai_why = (f"{'MOCK AI' if ai_is_mock else 'AI'}: router suggests {route['label']} ({route['confidence']}); detector found {det['count']} "
               f"object(s). Category chosen by citizen: {cat_label}.")
     ticket = {
         "id": tid, "categories": [category], "primaryCategory": category, "department": dept, "ward": ward,
@@ -424,18 +428,18 @@ async def mark_notification_read(notification_id: str, user: dict = Depends(curr
 @api.post("/ai/detect")
 async def ai_detect(file: Optional[UploadFile] = File(None), user: dict = Depends(current_user)):
     data = await file.read() if file else b"no-image"
-    return ai_mock.mock_detect(data)
+    return await asyncio.to_thread(ai_models.detect, data, UPLOADS_DIR)
 
 
 @api.post("/ai/route")
 async def ai_route(file: Optional[UploadFile] = File(None), user: dict = Depends(current_user)):
     data = await file.read() if file else b"no-image"
-    return ai_mock.mock_route(data)
+    return await asyncio.to_thread(ai_models.route, data)
 
 
 @api.get("/ai/model-info")
 async def ai_model_info(user: dict = Depends(current_user)):
-    return ai_mock.model_info()
+    return await asyncio.to_thread(ai_models.model_info)
 
 
 @api.post("/demo/reset")
