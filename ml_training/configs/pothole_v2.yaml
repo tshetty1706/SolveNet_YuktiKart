@@ -1,0 +1,10 @@
+path: D:/solvenet_hackathon/data
+train:
+  - final_pothole_dataset/images/train
+  - water_potholes_yolo/images/train
+  - rdd_extra/images/train
+val:
+  - final_pothole_dataset/images/val
+  - water_potholes_yolo/images/val
+names:
+  0: pothole
