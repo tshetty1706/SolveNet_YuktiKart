@@ -6,6 +6,7 @@ import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/comm
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
 import { formatDistanceToNow } from "date-fns";
 import { CATEGORY_LABELS, PRIORITY, TAB_DEFS, inTab } from "@/lib/civic";
+import { TicketActions } from "@/components/admin/TicketActions";
 
 const useTickets = (version) => {
   const [data, setData] = useState(null);
@@ -18,7 +19,8 @@ const useTickets = (version) => {
 export function AdminTabPage() {
   const { tab } = useParams();
   const { version } = useOutletContext();
-  const data = useTickets(version);
+  const [bump, setBump] = useState(0);
+  const data = useTickets(`${version}-${bump}`);
   const def = TAB_DEFS.find((t) => t.key === tab) || TAB_DEFS[0];
   const count = data ? data.items.filter((t) => inTab(def, t)).length : null;
   return (
@@ -40,6 +42,14 @@ export function AdminTabPage() {
                 <span className="font-mono text-sm font-bold text-slate-900">{t.id}</span>
                 <PriorityBadge level={t.priority.level} total={t.priority.total} />
                 <StatusChip status={t.status} />
+                <span data-testid={`ticket-report-count-${t.id}`} className="rounded-full bg-blue-100 px-2 py-0.5 font-mono text-xs font-bold text-blue-900">
+                  {t.reportCount} {t.reportCount === 1 ? "report" : "reports"}
+                </span>
+                {t.possibleDuplicateOf && (
+                  <span data-testid={`ticket-possible-dup-${t.id}`} className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-xs font-bold text-amber-900">
+                    Possible duplicate of {t.possibleDuplicateOf}
+                  </span>
+                )}
               </div>
               <p className="mt-1 font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.placeName}</span></p>
               <p className="text-xs text-slate-500">{t.department} · {formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</p>
@@ -49,6 +59,14 @@ export function AdminTabPage() {
                 </p>
               )}
               <div className="mt-2"><AiWhy text={t.aiWhy} mock={t.mock} /></div>
+              <div data-testid={`ticket-duplicate-${t.id}`} className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
+                <span className="font-mono font-semibold uppercase text-slate-500">Duplicate check: </span>{t.duplicateReason}
+                {t.reports.length > 1 && (
+                  <ul className="mt-1 list-disc pl-4 text-slate-700" data-testid={`ticket-child-reports-${t.id}`}>
+                    {t.reports.map((r) => <li key={r.reportId}><span className="font-mono">{r.reportId}</span>{r.duplicateReason ? ` – ${r.duplicateReason}` : " – first report"}</li>)}
+                  </ul>
+                )}
+              </div>
               <div data-testid={`ticket-fusion-${t.id}`} className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-800">
                 <span className="font-mono font-semibold uppercase text-slate-500">Category check{t.fusionConsistency ? ` · ${t.fusionConsistency}` : ""}: </span>{t.fusionReason}
               </div>
@@ -56,6 +74,7 @@ export function AdminTabPage() {
                 <span className="font-mono font-semibold uppercase text-slate-500">Evidence {t.evidenceStatus}: </span>{t.evidenceReason || "—"}
                 {t.captureSource ? ` · captured via ${t.captureSource}` : ""}
               </div>
+              <TicketActions ticket={t} candidates={data.items.filter((c) => c.id !== t.id && !c.status.startsWith("VERIFIED") && c.status !== "CLOSED_INVALID")} onChanged={() => setBump((b) => b + 1)} />
             </div>
           </li>
         ))}

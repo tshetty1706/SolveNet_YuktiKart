@@ -74,6 +74,9 @@ function Done({ result }) {
           {result.reviewRequired && <p data-testid="result-review-required" className="mt-1 font-semibold text-amber-800">A reviewer will double-check this report.</p>}
         </div>
         <p data-testid="result-evidence" className="mt-2 text-xs text-slate-600">Evidence: {result.evidenceStatus} · {result.evidenceReason}</p>
+        <p data-testid="result-duplicate" className="mt-2 text-xs text-slate-600">
+          {result.merged ? `Your report was added to the existing open ticket ${result.ticketId} (${result.reportCount} reports). ` : ""}{result.duplicateReason}
+        </p>
         <p data-testid="result-message" className="mt-4 text-sm font-medium text-slate-800">{result.message}</p>
         <p className="mt-1 text-xs text-slate-600">Ready for Authority Review. Nothing has been submitted to any government system.</p>
       </div>

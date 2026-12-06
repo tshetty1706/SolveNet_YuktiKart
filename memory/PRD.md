@@ -48,3 +48,9 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - `backend/fusion.py` (+ tests/test_fusion.py): text engine + router/detector fusion → category, consistency (consistent/uncertain/mismatch), REVIEW_REQUIRED (IMAGE_UNCLEAR_NO_TEXT, TEXT_IMAGE_CATEGORY_CONFLICT), plain-English fusionReason stored on report + ticket and shown in result screen and admin cards
 - evidenceStatus (OK/FLAGGED/REVIEW_REQUIRED) + evidenceReason shown; captureSource stored (demo_gallery only when ALLOW_GALLERY_UPLOAD)
 - Report screen: GPS requested on open (high accuracy, 15 s timeout), home pin never used, pin fallback needs explicit confirm, Location check panel (Nominatim → ward → coords, accuracy wording, mini map with accuracy circle, recheck button), result line "Reported at …"
+
+## Router v2 + Phase 5 – Duplicates, master ticket, merge/split (2026-12)
+- Router weights replaced by solvenet_router_v2 (SHA a487126…c058); previous kept as /app/models/router_best_v1.pt; detector untouched; model-info mock:false, classes garbage/other/pothole/waterlogging
+- `backend/dedupe.py`: nearest open same-category ticket ≤30 m → child report on that ticket (evidenceReports + duplicateReason); >30–60 m → new ticket with possibleDuplicateOf; else new ticket. pHash not used for matching.
+- Admin `POST /api/tickets/{id}/merge` and `/split` (mandatory reason, audit log, nothing deleted; merged tickets get status MERGED + mergedInto and leave lists/map). Ticket cards + map popup show "N reports", duplicate reason, child reports, Merge/Split dialogs.
+- Not built: ward/routing logic (Phase 6)

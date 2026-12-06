@@ -23,6 +23,7 @@ export const STATUS_LABELS = {
   REJECTED: "Closure rejected",
   INCONCLUSIVE: "Inconclusive",
   CLOSED_INVALID: "Closed – invalid",
+  MERGED: "Merged into another ticket",
 };
 
 export const statusClass = (s) => {

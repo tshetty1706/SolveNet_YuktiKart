@@ -20,6 +20,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
 import ai_models  # noqa: E402
+import dedupe  # noqa: E402
 import fusion  # noqa: E402
 import config  # noqa: E402
 import report_service  # noqa: E402
@@ -146,6 +147,9 @@ def ticket_out(tk: dict) -> dict:
     loc = tk["location"]["coordinates"]
     out = {k: v for k, v in tk.items() if k not in ("_id", "location", "reporterId", "evidenceReports")}
     out["lat"], out["lng"] = loc[1], loc[0]
+    out["reportCount"] = 1 + int(tk.get("otherReportsCount") or 0)
+    out["reports"] = [{k: e.get(k) for k in ("reportId", "photoUrl", "text", "timestamp", "duplicateReason", "distanceM")}
+                      for e in (tk.get("evidenceReports") or [])[:30]]
     out["mock"] = bool(tk.get("aiResult", {}).get("mock", True))
     return out
 
@@ -225,7 +229,7 @@ async def notifications(user: dict = Depends(current_user)):
 
 @api.get("/tickets")
 async def list_tickets(admin: dict = Depends(require_role("admin"))):
-    docs = await db.tickets.find(scope_filter(admin), {"_id": 0}).sort("createdAt", -1).to_list(500)
+    docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).sort("createdAt", -1).to_list(500)
     return {"items": [ticket_out(t) for t in docs], "scope": admin.get("adminScope")}
 
 
@@ -235,6 +239,118 @@ async def get_ticket(ticket_id: str, admin: dict = Depends(require_role("admin")
     if not tk:
         raise HTTPException(404, "Ticket not found in your scope.")
     return ticket_out(tk)
+
+
+class ReasonBody(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class MergeBody(ReasonBody):
+    targetId: str
+
+
+class SplitBody(ReasonBody):
+    reportId: str
+
+
+def clean_reason(text: str) -> str:
+    r = text.strip()
+    if len(r) < 3:
+        raise HTTPException(422, "A reason of at least 3 characters is required.")
+    return r
+
+
+def is_open(tk: dict) -> bool:
+    return not (tk["status"].startswith("VERIFIED") or tk["status"] in dedupe.CLOSED_STATUSES)
+
+
+@api.post("/tickets/{ticket_id}/merge")
+async def merge_ticket(ticket_id: str, body: MergeBody, admin: dict = Depends(require_role("admin"))):
+    reason = clean_reason(body.reason)
+    if body.targetId == ticket_id:
+        raise HTTPException(422, "Choose a different ticket to merge into.")
+    src = await db.tickets.find_one({"id": ticket_id, **scope_filter(admin)}, {"_id": 0})
+    tgt = await db.tickets.find_one({"id": body.targetId, **scope_filter(admin)}, {"_id": 0})
+    if not src or not tgt:
+        raise HTTPException(404, "Ticket not found in your scope.")
+    if not is_open(src) or not is_open(tgt):
+        raise HTTPException(409, "Only open tickets can be merged.")
+    now = datetime.now(timezone.utc)
+    upd = {
+        "$push": {"reportIds": {"$each": src.get("reportIds", [])}, "evidenceReports": {"$each": src.get("evidenceReports", [])}},
+        "$inc": {"otherReportsCount": 1 + int(src.get("otherReportsCount") or 0)},
+        "$addToSet": {"categories": {"$each": src.get("categories", [])}, "evidenceFlags": {"$each": src.get("evidenceFlags", [])}},
+        "$set": {"updatedAt": now, "duplicateReason": f"Admin merged {src['id']} into this ticket: {reason}"},
+    }
+    if src.get("evidenceStatus") == "REVIEW_REQUIRED":
+        upd["$set"]["evidenceStatus"] = "REVIEW_REQUIRED"
+    if tgt.get("possibleDuplicateOf") == src["id"]:
+        upd["$set"]["possibleDuplicateOf"] = None
+    await db.tickets.update_one({"id": tgt["id"]}, upd)
+    await db.tickets.update_one({"id": src["id"]}, {"$set": {
+        "status": "MERGED", "mergedInto": tgt["id"], "mergeReason": reason, "updatedAt": now,
+        "duplicateReason": f"Merged into {tgt['id']}: {reason}"}})
+    await db.reports.update_many({"id": {"$in": src.get("reportIds", [])}}, {"$set": {"ticketId": tgt["id"]}})
+    await db.audit_log.insert_one({
+        "actor": admin["id"], "role": "admin", "action": "ticket_merged", "ticketId": tgt["id"],
+        "oldValue": {"mergedTicket": src["id"], "status": src["status"], "reportIds": src.get("reportIds", [])},
+        "newValue": {"into": tgt["id"]}, "reason": reason, "ts": now})
+    return ticket_out(await db.tickets.find_one({"id": tgt["id"]}, {"_id": 0}))
+
+
+@api.post("/tickets/{ticket_id}/split")
+async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(require_role("admin"))):
+    reason = clean_reason(body.reason)
+    tk = await db.tickets.find_one({"id": ticket_id, **scope_filter(admin)}, {"_id": 0})
+    if not tk:
+        raise HTTPException(404, "Ticket not found in your scope.")
+    if not is_open(tk):
+        raise HTTPException(409, "Only open tickets can be split.")
+    if body.reportId not in tk.get("reportIds", []):
+        raise HTTPException(404, "That report is not part of this ticket.")
+    if len(tk["reportIds"]) < 2:
+        raise HTTPException(409, "This ticket has only one stored report, so there is nothing to split.")
+    rep = await db.reports.find_one({"id": body.reportId}, {"_id": 0})
+    if not rep:
+        raise HTTPException(404, "Report not found.")
+    now = datetime.now(timezone.utc)
+    cat = rep.get("finalCategory") or rep.get("category") or tk["primaryCategory"]
+    c = rep["location"]["coordinates"]
+    ward = await detect_ward(c[1], c[0])
+    new_id = f"INC-{await report_service.next_seq(db, 'ticket')}"
+    ev = next((e for e in tk.get("evidenceReports", []) if e.get("reportId") == body.reportId), None) or {
+        "reportId": rep["id"], "userId": rep["userId"], "photoUrl": rep.get("mediaUrl"), "text": rep.get("text", ""), "timestamp": rep["createdAt"]}
+    ev = {k: v for k, v in ev.items() if k not in ("duplicateReason", "distanceM")}
+    note = f"Split from {tk['id']} by an admin: {reason}"
+    ai = rep.get("aiResult") or tk.get("aiResult")
+    new_tk = {
+        "id": new_id, "categories": [cat], "primaryCategory": cat, "department": seed.DEPT[cat], "ward": ward,
+        "location": rep["location"], "placeName": ward or "Outside covered wards", "reportIds": [rep["id"]],
+        "evidenceReports": [ev], "otherReportsCount": 0, "status": "NEW",
+        "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
+                     "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
+        "possibleDuplicateOf": None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
+        "assignedWorkerId": None, "reporterId": rep["userId"], "voteSummary": {"confirms": 0, "fakes": 0},
+        "evidenceStatus": rep.get("evidenceStatus", "OK"), "evidenceFlags": rep.get("evidenceFlags", []),
+        "evidenceReason": rep.get("evidenceReason", ""), "locationConfidence": rep.get("locationConfidence"),
+        "aiResult": ai, "aiWhy": tk.get("aiWhy"), "severityReason": tk.get("severityReason"), "duplicateReason": note,
+        "routingReason": f"{cat} → {seed.DEPT[cat]} (simple category mapping; full routing arrives in a later phase)",
+        "wardReason": f"Inside {ward} polygon (simplified demo geometry)" if ward else "Outside jurisdiction / manual selection needed",
+        "fusionReason": rep.get("fusionReason"), "fusionConsistency": rep.get("fusionConsistency"), "fusionCode": rep.get("fusionCode"),
+        "textResult": rep.get("textResult"), "captureSource": rep.get("captureSource"), "photoLabel": None,
+        "mediaUrl": rep.get("mediaUrl"), "text": rep.get("text", ""), "createdAt": now, "updatedAt": now,
+    }
+    await db.tickets.insert_one(dict(new_tk))
+    await db.tickets.update_one({"id": tk["id"]}, {
+        "$pull": {"reportIds": rep["id"], "evidenceReports": {"reportId": rep["id"]}},
+        "$inc": {"otherReportsCount": -1},
+        "$set": {"updatedAt": now, "duplicateReason": f"Report {rep['id']} was split off into {new_id}: {reason}"}})
+    await db.reports.update_one({"id": rep["id"]}, {"$set": {"ticketId": new_id, "isChild": False, "duplicateReason": note}})
+    await db.audit_log.insert_one({
+        "actor": admin["id"], "role": "admin", "action": "ticket_split", "ticketId": tk["id"],
+        "oldValue": {"reportIds": tk["reportIds"]}, "newValue": {"newTicketId": new_id, "reportId": rep["id"]}, "reason": reason, "ts": now})
+    return {"original": ticket_out(await db.tickets.find_one({"id": tk["id"]}, {"_id": 0})),
+            "created": ticket_out(await db.tickets.find_one({"id": new_id}, {"_id": 0}))}
 
 
 @api.get("/worker/tasks")
@@ -349,7 +465,10 @@ async def create_report(
         captured = now
 
     rid = f"SLV-{await report_service.next_seq(db, 'report')}"
-    tid = f"INC-{await report_service.next_seq(db, 'ticket')}"
+    dup, dup_d, dup_kind = await dedupe.find_duplicate(db, lat, lng, final_cat)
+    merged = dup_kind == "child"
+    duplicate_reason = dedupe.reason_for(dup_kind, dup, dup_d)
+    tid = dup["id"] if merged else f"INC-{await report_service.next_seq(db, 'ticket')}"
     point = {"type": "Point", "coordinates": [lng, lat]}
     fusion_reason = fz["reason"]
     if fz["reviewRequired"]:
@@ -365,6 +484,7 @@ async def create_report(
         "text": text, "aiResult": ai, "textResult": text_res, "category": category, "finalCategory": final_cat,
         "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"], "fusionCode": fz["code"],
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
+        "duplicateReason": duplicate_reason, "isChild": merged, "distanceToTicketM": round(dup_d, 1) if dup_d is not None else None,
     }
     ai_why = (f"{'MOCK AI' if ai_is_mock else 'AI'}: router suggests {route['label']} ({route['confidence']}); detector found {det['count']} "
               f"object(s). {fusion_reason}")
@@ -376,11 +496,11 @@ async def create_report(
         "otherReportsCount": 0, "status": "NEW",
         "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
                      "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
-        "possibleDuplicateOf": None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
+        "possibleDuplicateOf": dup["id"] if dup_kind == "possible" else None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
         "assignedWorkerId": None, "reporterId": user["id"], "voteSummary": {"confirms": 0, "fakes": 0},
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
         "locationConfidence": loc_conf, "aiResult": ai, "aiWhy": ai_why, "severityReason": ai_why,
-        "duplicateReason": "Duplicate check arrives in a later phase",
+        "duplicateReason": duplicate_reason,
         "routingReason": f"{final_cat} → {dept} (simple category mapping; full routing arrives in a later phase)",
         "wardReason": ward_reason, "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"],
         "fusionCode": fz["code"], "textResult": text_res, "captureSource": captureSource, "photoLabel": None, "mediaUrl": shown_url, "text": text,
@@ -395,12 +515,31 @@ async def create_report(
         "createdAt": now, "readAt": None, "answeredAt": None,
     }
     await db.reports.insert_one(dict(report))
-    await db.tickets.insert_one(dict(ticket))
+    if merged:
+        n_reports = 2 + int(dup.get("otherReportsCount") or 0)
+        upd = {
+            "$push": {"reportIds": rid, "evidenceReports": {
+                "reportId": rid, "userId": user["id"], "photoUrl": shown_url, "text": text, "timestamp": now,
+                "duplicateReason": duplicate_reason, "distanceM": round(dup_d, 1)}},
+            "$inc": {"otherReportsCount": 1},
+            "$set": {"updatedAt": now, "duplicateReason": f"{n_reports} reports on this ticket. Latest: {duplicate_reason}"},
+            "$addToSet": {"evidenceFlags": {"$each": flags}},
+        }
+        if ev_status == "REVIEW_REQUIRED":
+            upd["$set"]["evidenceStatus"] = "REVIEW_REQUIRED"
+        await db.tickets.update_one({"id": tid}, upd)
+        report_count = n_reports
+    else:
+        await db.tickets.insert_one(dict(ticket))
+        report_count = 1
     await db.notifications.insert_one(dict(notif))
-    await db.audit_log.insert_one({"actor": user["id"], "role": "citizen", "action": "ticket_created", "ticketId": tid,
-                                   "oldValue": None, "newValue": {"status": "NEW", "reportId": rid}, "reason": "Citizen report", "ts": now})
+    await db.audit_log.insert_one({
+        "actor": user["id"], "role": "citizen", "action": "report_merged_into_ticket" if merged else "ticket_created", "ticketId": tid,
+        "oldValue": None, "newValue": {"status": "NEW", "reportId": rid}, "reason": duplicate_reason, "ts": now})
     return {
-        "trackingId": rid, "ticketId": tid, "status": "NEW", "citizenStatus": CITIZEN_STATUS["NEW"],
+        "trackingId": rid, "ticketId": tid, "status": dup["status"] if merged else "NEW", "citizenStatus": CITIZEN_STATUS["NEW"],
+        "merged": merged, "duplicateReason": duplicate_reason, "reportCount": report_count,
+        "possibleDuplicateOf": dup["id"] if dup_kind == "possible" else None,
         "ward": ward, "wardReason": ward_reason, "category": final_cat, "categoryLabel": cat_label,
         "citizenCategory": category, "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"],
         "reviewRequired": fz["reviewRequired"], "evidenceStatus": ev_status, "captureSource": captureSource,

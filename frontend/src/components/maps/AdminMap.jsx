@@ -14,6 +14,7 @@ const popupHtml = (t) => {
     <div class="mt-2 flex flex-wrap gap-1.5">
       <span class="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800" data-testid="popup-status">${esc(STATUS_LABELS[t.status] || t.status)}</span>
       <span class="rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${p.cls}" data-testid="popup-priority">${esc(p.label)}${t.priority.total != null ? ` · ${t.priority.total}/100` : ""}</span>
+      <span class="rounded-full border border-blue-300 bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900" data-testid="popup-report-count">${esc(t.reportCount)} ${t.reportCount === 1 ? "report" : "reports"}</span>
     </div>
     <div class="mt-2 border-l-4 border-violet-600 bg-violet-50 p-2 text-xs leading-snug text-slate-800" data-testid="popup-ai-why">
       ${t.mock ? `<span class="mb-1 inline-block rounded border border-violet-400 bg-violet-900 px-2 py-0.5 font-mono text-[11px] font-semibold text-violet-100" data-testid="popup-mock-ai-badge">MOCK AI</span>` : ""}
