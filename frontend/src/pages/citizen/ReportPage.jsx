@@ -196,7 +196,7 @@ export default function ReportPage() {
             <h2 className="mb-2 text-lg font-semibold text-slate-900">Category</h2>
             <div className="flex flex-wrap gap-2" data-testid="category-chips">
               {CATS.map((c) => (
-                <button key={c} type="button" data-testid={`report-category-${c}`} onClick={() => setCategory(c)}
+                <button key={c} type="button" data-testid={`report-category-${c}`} onClick={() => { if (c !== category) setText(""); setCategory(c); }}
                   className={`min-h-[48px] rounded-full border-2 px-4 text-sm font-semibold transition-colors ${category === c ? "border-[#0D2C54] bg-[#0D2C54] text-white" : "border-slate-300 bg-white text-slate-800"}`}>
                   {CATEGORY_LABELS[c]}
                   {analysis.data?.suggestion.category === c && <span className="ml-1 text-xs opacity-80">· suggested</span>}

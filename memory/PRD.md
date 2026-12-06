@@ -25,3 +25,12 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - P1: text engine, real YOLO loaders, fusion, duplicates, routing, priority engine, admin actions, voting, feed
 - P2: worker closure, final status rules, analytics, polish; ON HOLD: WhatsApp/SLA (Ph14), OTP (Ph15)
 - Minor: atomic signup rate-limit counter, marker clustering on admin map, About page
+
+## Phase 1 – Citizen report flow (2026-12)
+- Live in-app camera (photo only, gallery hidden), client compression (≤1280×720 JPEG, ≤500 KB), GPS with accuracy + weak-GPS warning, map-pin fallback, demo "Simulate location" (presets + 10/80 m accuracy)
+- Mock AI category suggestion (`POST /api/reports/analyze`) with MOCK AI badge + why; editable chips; "Other" requires text
+- `POST /api/reports`: blur (Laplacian) → LOW_QUALITY, SHA-256 + DCT pHash → POSSIBLE_REUSED_IMAGE, weak GPS → LOW_LOCATION_CONFIDENCE (flags only, never rejects), 10 reports/hour limit
+- Creates report SLV-xxxxx + ticket INC-xxxx (status NEW, priority UNRANKED, simple category→department, ward via geoIntersects), in-app `report_registered` notification, audit entry
+- Citizen: success screen with copyable tracking ID, My reports list, notifications page; Admin: read-only ticket lists per tab + grey "Not yet ranked" map markers
+- Images stored locally in /app/backend/uploads (original + display copy), served at /api/media; Cloudinary not wired (no env var present)
+- Not built (later phases): text engine, real AI, fusion, duplicates, routing/POI, priority engine, admin actions, track page, feed

@@ -133,10 +133,11 @@ def test_signup_rate_limit():
 def test_tickets_scope():
     r = requests.get(f"{API}/tickets", headers=hdr(ADMIN))
     items = r.json()["items"]
-    assert len(items) == 7
+    seeded = [t for t in items if int(t["id"].split("-")[1]) <= 1015]  # Phase 1 adds citizen tickets INC-1016+
+    assert len(seeded) == 7
     assert all(t["primaryCategory"] == "ROAD_DAMAGE" and t["department"] == "Roads & Traffic" and t["ward"] == "Kalyan East" for t in items)
     all_items = requests.get(f"{API}/tickets", headers=hdr(ADMIN_ALL)).json()["items"]
-    assert len(all_items) == 15 and no_hash(all_items)
+    assert len([t for t in all_items if int(t["id"].split("-")[1]) <= 1015]) == 15 and no_hash(all_items)
     assert all(t["mock"] is True for t in all_items)
     assert all("reporterId" not in t and "_id" not in t for t in all_items)
 

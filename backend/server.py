@@ -25,7 +25,7 @@ import report_service  # noqa: E402
 import seed  # noqa: E402
 from auth_service import AuthService  # noqa: E402
 
-client = AsyncIOMotorClient(os.environ["MONGO_URL"])
+client = AsyncIOMotorClient(os.environ["MONGO_URL"], tz_aware=True)
 db = client[os.environ["DB_NAME"]]
 auth = AuthService(db)
 logger = logging.getLogger(__name__)

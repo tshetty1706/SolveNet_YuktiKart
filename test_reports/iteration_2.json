@@ -1,0 +1,44 @@
+{
+  "summary": "SolveNet Phase 1 (citizen report flow) tested end-to-end. Backend: new suite tests/test_solvenet_phase1_reports.py 11/11 pass (analyze sharp vs blurry: blurScore>=30 lowQuality false / <30 lowQuality true, MOCK suggestion; non-image 422, no token 401, admin 403 on analyze; submit -> SLV/INC ids, citizenStatus 'Pending Community Verification', ward Kalyan East, message text, media served 200; admin 9200000001 sees ticket (UNRANKED, mock true, no reporterId/evidenceReports); report_registered notification with exact text and mark-read updated=1; /reports/mine scoped to caller, no pHash/mediaHash; GET /reports/{id}: owner 200, other citizen 404, in-scope admin 200, out-of-scope admin 404, worker 403; blurry accepted 200 with LOW_QUALITY; same bytes by other user -> POSSIBLE_REUSED_IMAGE (accepted); resized re-share -> POSSIBLE_REUSED_IMAGE via pHash; simulated 80 m -> LOW_LOCATION_CONFIDENCE/low; outside coverage ward null accepted; pin source -> medium; DRAINAGE & outside ticket hidden from admin 9200000001 but visible to admin_all; OTHER with text ok; validation 422s (bad category, OTHER<3 chars, lat 95, lng 200, non-image, unknown source, negative accuracy); admin/worker POST 403, no token 401; rate limit: fresh throwaway citizen 10 reports OK, 11th -> 429 polite 'Please wait...' message). Phase 0 regression 15/15 (excluding signup/lockout tests to save the 5/h IP signup quota) after updating test_tickets_scope to count only seeded INC-1001..1015. Reset demo via API is upsert-only: test tickets survive (21 before/after). Frontend (real Chromium with fake media stream + geolocation): login demo card -> /citizen/report: privacy notice, no gallery-input, live camera-video, capture -> photo-preview + analyzing-skeleton -> ai-suggestion with MOCK AI badge + why, suggested chip pre-selected, can change; OTHER shows report-other-text and Submit disabled until 3 chars; GPS 'GPS fix, accuracy about 20 m'; submit -> report-success with SLV id, INC id, status, ward, result-message; copy button -> 'Copied'; back home shows my-report-<SLV> with real thumbnail; bell unread 1 -> notifications page lists exact text -> back home unread 0. Simulate switch: 4 presets + 10/80 m; 80 m shows gps-weak-warning; Outside preset -> 'Outside covered wards'. Geolocation denied -> pin-fallback + home-pin-map, submit disabled until pin-drop-at-centre, then accepted. Compression: stored original JPEG 1280x720, 12 KB. Admin /admin/new: ticket-card-INC-xxxx with thumbnail (960px), 'Not yet ranked', New, MOCK AI why, ticket-flags shown for flagged tickets; admin_all sees outside-coverage ticket; /admin/map grey marker data-priority=UNRANKED (#64748B), legend 'Not yet ranked (n)', popup shows MOCK AI badge. One real bug found: naive UTC datetimes cause wrong relative times in non-UTC browsers (IST shows 'about 6 hours ago' for a fresh notification).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "ALL datetime fields (GET /api/notifications, /api/tickets, /api/reports/mine ...)", "issue": "Motor client is not tz_aware, so datetimes are returned as naive ISO strings without 'Z' (e.g. '2026-12-05T04:34:36.444000'). Browsers parse them as LOCAL time. Verified with timezone Asia/Kolkata: a 2-minute-old report_registered notification shows 'ABOUT 6 HOURS AGO' (5.5 h shift). Target users are in India, so all 'x minutes ago' labels (notifications, admin cards, my reports) are wrong in production. Fix: AsyncIOMotorClient(MONGO_URL, tz_aware=True) or serialize with timezone/append 'Z'.", "priority": "HIGH"},
+      {"endpoint": "POST /api/reports", "issue": "Rate limit is count-then-insert (non-atomic); parallel bursts can exceed 10/hour. Low impact."},
+      {"endpoint": "report_service.find_reuse", "issue": "Full scan over all reports' pHash on every analyze/submit (O(n) Python loop); fine for demo, needs indexing/LSH later. Also pHash is fragile on images with large flat areas: a synthetic image re-encoded at JPEG q40 differed by 10 bits (not flagged); near-uniform images (e.g. dark/blank frames) can collide. Flag-only, so acceptable."},
+      {"endpoint": "POST /api/reports", "issue": "SLV/INC counters are consumed even though tickets may later be removed; also 8 MB check happens only after the whole upload is read into memory. Cosmetic."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ReportPage text fields", "issue": "report-other-text and report-description share one 'text' state: typing 'abc' under Other then switching to Road damage pre-fills the optional description with 'abc' (and vice versa). Minor, may be intended.", "selector": "[data-testid=report-description]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Relative times", "issue": "See backend naive datetime issue: formatDistanceToNow shows hours-off values in IST browsers.", "affected_selectors": ["[data-testid=notification-report_registered]", "[data-testid^=ticket-card-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Admin map", "issues": ["New citizen tickets submitted at the same GPS point as seeded tickets stack exactly on top of each other (INC-1079 marker under INC-1016); clicking opens only the top one. Consider clustering/spiderfy (already noted in iteration_1)."]},
+      {"screen": "Citizen header", "issues": ["Unread badge renders '0' (grey) when there are no unread notifications; usually hidden at 0."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_solvenet_phase1_reports.py", "/app/backend/tests/test_solvenet_phase0.py", "/app/test_reports/pytest/pytest_phase1.xml"],
+  "action_items": [
+    "HIGH: make datetimes timezone-aware in API output (AsyncIOMotorClient(..., tz_aware=True) or serialize with 'Z') so relative times are correct for IST users",
+    "Optional: separate state for 'Other' text vs optional description, or clear on category switch",
+    "Optional: atomic per-user report rate limit; hide unread badge at 0; marker clustering"
+  ],
+  "critical_code_review_comments": [
+    "server.py: AsyncIOMotorClient without tz_aware=True -> naive datetimes in JSON",
+    "server.py create_report: rate-limit count_documents then insert is racy",
+    "report_service.find_reuse: unbounded linear scan of reports collection",
+    "ReportPage.jsx: single 'text' state reused by two textareas",
+    "CameraCapture.jsx: if getUserMedia never resolves (permission prompt ignored) the user sees a black video with a disabled 'Take photo' button and no hint; consider a timeout message"
+  ],
+  "updated_files": ["/app/backend/tests/test_solvenet_phase1_reports.py (new)", "/app/backend/tests/test_solvenet_phase0.py (test_tickets_scope now counts only seeded INC-1001..1015)"],
+  "success_rate": {"backend": "100% (26/26 executed)", "frontend": "95% (all flows work; relative-time bug in non-UTC timezones)"},
+  "test_credentials": "From /app/memory/test_credentials.md - all accounts work",
+  "seed_data_creation": "Pytest created reports/tickets for demo citizens 9100000002..9100000006 and one TEST_ratelimit throwaway citizen (1 sign-up used); module teardown deleted them by id (reports, tickets, notifications, audit_log, media files, user). UI tests created SLV-10079..10081 / INC-1079..1081 for 9100000001; deleted by id afterwards with media files. DB back to 18 tickets (15 seed + main agent's INC-1016..1018). Counters advanced (next IDs ~SLV-10082 / INC-1082). POST /api/demo/reset was called once via API (upsert-only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<frontend/.env> python -m pytest tests/test_solvenet_phase1_reports.py -n 0 (uses demo citizens 9100000002..6 to stay under 10 reports/hour each, and registers ONE throwaway citizen for the 429 test; teardown deletes by id via Mongo). Phase0 suite's register/signup/lockout tests now hit the real 5/h IP signup limit (XFF fix) - deselect with -k 'not register and not lockout and not signup' unless quota is available. Camera UI: inside browser_automation launch your own browser via async_playwright().start() + chromium.launch(args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']) and new_context(permissions=['camera','geolocation'], geolocation=...). Don't register request listeners that call asyncio (not imported). Fake-camera frames are near-identical, so later UI submissions get POSSIBLE_REUSED_IMAGE - expected."
+}

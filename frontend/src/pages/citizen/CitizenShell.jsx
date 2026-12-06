@@ -31,10 +31,12 @@ export default function CitizenShell() {
           <Link to="/citizen/notifications" data-testid="citizen-notification-bell" aria-label="Notifications"
             className="relative grid h-11 w-11 place-items-center rounded-full border border-slate-300 bg-white">
             <Bell className="h-5 w-5 text-slate-800" />
-            <span data-testid="citizen-unread-count"
-              className={`absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full px-1 text-[11px] font-bold text-white ${unread ? "bg-red-600" : "bg-slate-400"}`}>
-              {unread}
-            </span>
+            {unread > 0 && (
+              <span data-testid="citizen-unread-count"
+                className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">
+                {unread}
+              </span>
+            )}
           </Link>
           <Link to="/citizen/profile" data-testid="citizen-profile-link" aria-label="Profile"
             className="grid h-11 w-11 place-items-center rounded-full bg-[#0D2C54] text-white">
