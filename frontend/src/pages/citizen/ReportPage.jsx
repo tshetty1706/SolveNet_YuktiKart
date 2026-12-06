@@ -90,6 +90,10 @@ function Done({ result }) {
   );
 }
 
+const EditLink = ({ id, testid, label }) => (
+  <button type="button" data-testid={testid} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center text-base font-semibold text-[#1D4ED8] underline underline-offset-4">{label}</button>
+);
+
 export default function ReportPage() {
   const cfg = useConfig();
   const { t } = useT();
@@ -192,7 +196,7 @@ export default function ReportPage() {
         </div>
       ) : (
         <div className="mt-5 space-y-6">
-          <div>
+          <div id="report-step-1" className="scroll-mt-4">
             <StepHeading n={1} icon={CameraIcon} title={t("rep.s1")} />
             <img data-testid="photo-preview" src={photo.url} alt="" className="w-full rounded-xl object-cover" />
             <button data-testid="retake-button" onClick={retake} className="mt-2 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-slate-300 bg-white px-4 text-base font-semibold">
@@ -218,7 +222,7 @@ export default function ReportPage() {
           )}
           {analysis.error && <p data-testid="analysis-error" className="rounded-lg bg-slate-100 p-3 text-base text-slate-800">{analysis.error}</p>}
 
-          <section>
+          <section id="report-step-3" className="scroll-mt-4">
             <StepHeading n={3} icon={ListChecks} title={t("rep.s3")} help={t("rep.s3help")} />
             <div className="flex flex-wrap gap-2" data-testid="category-chips">
               {CATS.map((c) => (
@@ -280,12 +284,32 @@ export default function ReportPage() {
             )}
           </section>
 
-          <div><StepHeading n={4} icon={Send} title={t("rep.s4")} />
-          <p data-testid="location-summary" className="flex flex-wrap items-center gap-x-2 rounded-xl border-2 border-blue-200 bg-white p-3 text-base text-slate-900">
-            <MapPin className="h-5 w-5 shrink-0 text-[#1D4ED8]" />
-            <span>{loc ? (loc.accuracy != null ? t("rep.from", { place: place?.name || "…", m: Math.round(loc.accuracy) }) : t("rep.fromPin", { place: place?.name || "…" })) : t("rep.hint.loc")}</span>
-            <button type="button" data-testid="edit-location-link" onClick={() => document.getElementById("report-step-2")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex min-h-[48px] items-center font-semibold text-[#1D4ED8] underline underline-offset-4">{t("rep.editLoc")}</button>
-          </p></div>
+          <div data-testid="check-and-send">
+            <StepHeading n={4} icon={Send} title={t("rep.s4")} help={t("rep.s4help")} />
+            <ul className="divide-y divide-slate-200 rounded-xl border-2 border-blue-200 bg-white">
+              <li className="flex items-center gap-3 p-3">
+                <img data-testid="summary-photo" src={photo.url} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                <span className="flex-1 text-base text-slate-900">{t("rep.s1")}</span>
+                <EditLink id="report-step-1" testid="edit-photo-link" label={t("rep.edit")} />
+              </li>
+              <li data-testid="summary-category" className="flex items-center gap-3 p-3">
+                <ListChecks className="h-5 w-5 shrink-0 text-[#1D4ED8]" />
+                <span className="flex-1 text-base font-semibold text-slate-900">{category ? t(`cat.${category}`) : t("rep.hint.cat")}</span>
+                <EditLink id="report-step-3" testid="edit-category-link" label={t("rep.edit")} />
+              </li>
+              <li data-testid="location-summary" className="flex items-center gap-3 p-3">
+                <MapPin className="h-5 w-5 shrink-0 text-[#1D4ED8]" />
+                <span className="flex-1 text-base text-slate-900">{loc ? (loc.accuracy != null ? t("rep.from", { place: place?.name || "…", m: Math.round(loc.accuracy) }) : t("rep.fromPin", { place: place?.name || "…" })) : t("rep.hint.loc")}</span>
+                <EditLink id="report-step-2" testid="edit-location-link" label={t("rep.editLoc")} />
+              </li>
+              {text.trim() && (
+                <li data-testid="summary-description" className="flex items-start gap-3 p-3">
+                  <span className="flex-1 whitespace-pre-line break-words text-base text-slate-800">{text.trim()}</span>
+                  <EditLink id="report-step-3" testid="edit-description-link" label={t("rep.edit")} />
+                </li>
+              )}
+            </ul>
+          </div>
 
           <button data-testid="report-submit-button" onClick={submit} disabled={!canSubmit} className={primaryBtn}>
             {busy && <Loader2 className="h-5 w-5 animate-spin" />} {t("rep.submit")}
