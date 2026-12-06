@@ -83,3 +83,10 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Frontend: worker routes /worker, /worker/task/:id, /worker/notifications; ClosureForm (camera, location card, demo presets At site/Far); admin ClosurePanel in Pending Closure tab; feed/notifications closure vote buttons with before/after.
 - Seed: w1 has INC-1001 (P1), INC-1012, INC-1008 (pending closure, real before/after photo repaired_road_1.jpg); INC-1011 PENDING_VERIFICATION with cleaned_street_1.jpg.
 - Not built (Phase 11): final status decision, fast-forward/finalize buttons.
+
+## Router v5 + Phase 11 – Final status (2026-12)
+- Router weights replaced by solvenet_router_v5 (SHA-256 68270a6d…adc4c); previous kept as `router_best_v4.pt`. `/api/ai/model-info`: mock false, classes garbage/other/pothole/waterlogging.
+- `backend/finalize.py`: decision table (`decide`), closure vote tally (cannot_verify ignored, reporter vote counted separately), auto-finalizer sweep every 60 s, decision reason stored on ticket (`finalDecision`) + closure, audit `final_status_decided`, reporter notification `final_status`.
+- REJECTED: archives the closure votes, sends HIGH PRIORITY `task_retasked` alert, worker sees task again and can resubmit. Admin Escalated actions: Accept closure (VERIFIED_BY_ADMIN), Reopen (reason required, back to IN_PROGRESS + worker alert).
+- DEMO_MODE admin buttons (Pending Closure tab, PENDING_VERIFICATION cards): Fast-forward 7 days, Finalize now. VERIFIED_* get `fixedAt` and stay in feed 14 days.
+- Verified: decision-table unit run (14 cases) + API e2e. Not run: testing agent/screenshots (per instruction); 4 old Phase-1 tests still error (missing REACT_APP_BACKEND_URL in test env).

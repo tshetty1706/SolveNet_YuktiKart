@@ -14,6 +14,7 @@ export const navigateUrl = (t) => `https://www.google.com/maps/dir/?api=1&destin
 
 export function requiredAction(t) {
   if (t.status === "PENDING_CLOSURE_APPROVAL") return { text: "Closure sent. Waiting for admin approval.", tone: "wait" };
+  if (t.status === "REJECTED") return { text: "HIGH PRIORITY: the community said this is not fixed. Go back, finish the repair and upload a new closure photo.", tone: "bad" };
   const last = t.lastClosureCheck;
   if (last?.result === "REJECTED") return { text: `${last.reason} Fix it and upload a new closure photo.`, tone: "bad" };
   if (last?.result === "FAIL") return { text: `Last closure did not pass: ${last.reason}`, tone: "bad" };

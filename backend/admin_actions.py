@@ -13,7 +13,7 @@ import report_service
 import routing
 
 OPEN_STATUSES = {"NEW", "NEEDS_EVIDENCE", "CONFIRMED", "IN_PROGRESS", "OUTSIDE_JURISDICTION"}
-ACTIVE_TASK_STATUSES = ["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL"]
+ACTIVE_TASK_STATUSES = ["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL", "REJECTED"]
 
 
 def allowed_actions(tk: dict) -> list:
@@ -35,6 +35,10 @@ def allowed_actions(tk: dict) -> list:
         out.append("reassign")
     if s == "PENDING_CLOSURE_APPROVAL":
         out += ["closure-approve", "closure-reject"]
+    if s in ("DISPUTED", "REJECTED", "INCONCLUSIVE"):
+        out += ["accept-closure", "reopen"]
+    if s == "PENDING_VERIFICATION" and config.DEMO_MODE:
+        out += ["demo-fast-forward", "demo-finalize"]
     if tk.get("flaggedForReview") and s not in ("CLOSED_INVALID", "MERGED"):
         out += ["review-dismiss", "review-close-invalid"]
     if not tk.get("hiddenFromFeed") and s not in ("CLOSED_INVALID", "MERGED"):

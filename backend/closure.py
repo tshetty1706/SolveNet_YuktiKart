@@ -52,7 +52,7 @@ def closure_out(c: Optional[dict], tk: dict) -> Optional[dict]:
     if not c:
         return None
     out = {k: c.get(k) for k in ("id", "photoUrl", "photoLabel", "accuracyM", "locationSource", "notes", "timestamp",
-                                 "autoCheck", "adminDecision", "adminNote", "windowStart", "windowEnd", "workerId")}
+                                 "autoCheck", "adminDecision", "adminNote", "windowStart", "windowEnd", "workerId", "finalStatus", "finalReason")}
     if c.get("gps"):
         lng, lat = c["gps"]["coordinates"]
         out["lat"], out["lng"] = lat, lng
@@ -90,7 +90,7 @@ def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path)
     @api.get("/worker/tasks")
     async def worker_tasks(worker: dict = Depends(worker_only)):
         docs = await db.tickets.find(
-            {"assignedWorkerId": worker.get("workerId"), "status": {"$in": ["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL"]}},
+            {"assignedWorkerId": worker.get("workerId"), "status": {"$in": ["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL", "REJECTED"]}},
             {"_id": 0}).to_list(100)
         docs.sort(key=lambda t: (t["priority"]["level"] == "P1", t["priority"]["total"] or 0), reverse=True)
         return {"items": [await task_out(t) for t in docs]}
@@ -113,7 +113,7 @@ def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path)
         worker: dict = Depends(worker_only),
     ):
         tk = await my_task(ticket_id, worker)
-        if tk["status"] != "IN_PROGRESS":
+        if tk["status"] not in ("IN_PROGRESS", "REJECTED"):
             raise HTTPException(409, "A closure can only be sent while the task is in progress.")
         if captureSource == "demo_gallery":
             if not config.ALLOW_GALLERY_UPLOAD:
@@ -150,9 +150,9 @@ def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path)
         if check["result"] == "PASS":
             upd.update(status="PENDING_CLOSURE_APPROVAL", closureId=cid)
         await db.tickets.update_one({"id": tk["id"]}, {"$set": upd})
-        await audit(db, worker, "closure_submitted", tk["id"], {"status": "IN_PROGRESS"},
-                    {"status": upd.get("status", "IN_PROGRESS"), "autoCheck": check["result"], "closureId": cid}, check["reason"])
-        return {"result": check["result"], "reason": check["reason"], "status": upd.get("status", "IN_PROGRESS"),
+        await audit(db, worker, "closure_submitted", tk["id"], {"status": tk["status"]},
+                    {"status": upd.get("status", tk["status"]), "autoCheck": check["result"], "closureId": cid}, check["reason"])
+        return {"result": check["result"], "reason": check["reason"], "status": upd.get("status", tk["status"]),
                 "autoCheck": check, "closureId": cid}
 
     async def pending(ticket_id: str, admin: dict) -> tuple:

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRightLeft, Ban, Camera, CheckCircle2, ExternalLink, EyeOff, Loader2, ShieldCheck, UserCheck, UserCog } from "lucide-react";
+import { ArrowRightLeft, Ban, Camera, CheckCircle2, ExternalLink, EyeOff, FastForward, Gavel, Loader2, RotateCcw, ShieldCheck, UserCheck, UserCog } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { DEPARTMENTS } from "@/lib/civic";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,6 +21,12 @@ const DEFS = {
 };
 DEFS["closure-approve"] = { label: "Approve closure", icon: CheckCircle2, path: "closure/approve", direct: true };
 DEFS["closure-reject"] = { label: "Reject closure", icon: Ban, path: "closure/reject", title: "Reject the closure", min: 3, hint: "What is still wrong? The worker sees this note." };
+DEFS["accept-closure"] = { label: "Accept closure", icon: CheckCircle2, path: "closure/accept", title: "Accept the closure as fixed", hint: "Optional note for the audit log" };
+DEFS.reopen = { label: "Reopen", icon: RotateCcw, title: "Reopen and send the worker back", min: 3, hint: "What must the worker fix? (required)" };
+DEFS["demo-fast-forward"] = { label: "Demo: fast-forward 7 days", icon: FastForward, path: "demo/fast-forward", direct: true };
+DEFS["demo-finalize"] = { label: "Demo: finalize now", icon: Gavel, path: "demo/finalize", direct: true };
+export const ESCALATED_ACTIONS = ["accept-closure", "reopen"];
+export const DEMO_ACTIONS = ["demo-fast-forward", "demo-finalize"];
 export const CLOSURE_ACTIONS = ["closure-approve", "closure-reject"];
 export const REVIEW_ACTIONS = ["review-dismiss", "review-close-invalid"];
 

@@ -227,6 +227,7 @@ const ACTION_TEXT = {
   hidden_from_feed: "Hidden from feed", flagged_for_review: "Flagged for review by neighbour votes", review_dismissed: "Dispute dismissed, priority kept",
   review_closed_invalid: "Closed as invalid after review", closure_submitted: "Closure photo submitted by worker",
   closure_approved: "Closure approved, community verification started", closure_rejected: "Closure rejected, sent back to worker",
+  final_status_decided: "Final status decided after the closure window", closure_accepted: "Closure accepted by an admin", ticket_reopened: "Reopened, sent back to worker", demo_fast_forward: "Demo: closure window fast-forwarded",
 };
 
 const fmtVal = (v) => (v === true ? "yes" : v === false ? "no" : v ?? "none");

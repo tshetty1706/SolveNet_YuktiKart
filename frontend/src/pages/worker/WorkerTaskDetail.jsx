@@ -58,7 +58,7 @@ export default function WorkerTaskDetail() {
             </a>
           </div>
           <p data-testid="worker-detail-action" className="rounded-xl bg-blue-50 p-3 text-sm font-medium text-blue-900">{requiredAction(t).text}</p>
-          {t.status === "IN_PROGRESS" ? (
+          {t.status === "IN_PROGRESS" || t.status === "REJECTED" ? (
             <section className={`${cardCls} p-4`} data-testid="worker-closure-section">
               <h2 className="mb-3 text-lg font-bold text-slate-900">Upload closure photo</h2>
               <ClosureForm ticket={t} onDone={() => setNonce((n) => n + 1)} />

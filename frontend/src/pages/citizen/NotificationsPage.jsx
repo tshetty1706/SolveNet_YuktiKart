@@ -49,7 +49,7 @@ function ClosureCheck({ n, onVoted }) {
   );
 }
 
-const KIND_TITLES = { nearby_issue: "Issue near your home", closure_reporter: "Your issue was marked resolved", closure_neighbour: "Community verification" };
+const KIND_TITLES = { nearby_issue: "Issue near your home", closure_reporter: "Your issue was marked resolved", closure_neighbour: "Community verification", final_status: "Final status of your issue", task_retasked: "High-priority task alert", task_reopened: "High-priority task alert" };
 
 export default function NotificationsPage() {
   const [items, setItems] = useState(null);

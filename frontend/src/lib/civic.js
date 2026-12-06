@@ -47,7 +47,7 @@ export const CATEGORY_LABELS = {
 export const TAB_DEFS = [
   { key: "new", label: "New / Unassigned", statuses: ["NEW", "NEEDS_EVIDENCE", "CONFIRMED", "OUTSIDE_JURISDICTION"], blurb: "Fresh tickets waiting for an admin to confirm and assign a worker." },
   { key: "in-progress", label: "In Progress", statuses: ["IN_PROGRESS"], blurb: "Tickets a worker is currently fixing." },
-  { key: "pending-closure", label: "Pending Closure Approval", statuses: ["PENDING_CLOSURE_APPROVAL"], blurb: "Workers' closure photos waiting for admin approval." },
+  { key: "pending-closure", label: "Pending Closure Approval", statuses: ["PENDING_CLOSURE_APPROVAL", "PENDING_VERIFICATION"], blurb: "Workers' closure photos waiting for admin approval, and approved closures in their community verification window." },
   { key: "escalated", label: "Escalated", statuses: ["DISPUTED", "REJECTED", "INCONCLUSIVE"], blurb: "Closures the community disputed or could not settle." },
   { key: "review", label: "Review", statuses: [], blurb: "Tickets flagged by neighbour votes or by a text/image conflict." },
 ];

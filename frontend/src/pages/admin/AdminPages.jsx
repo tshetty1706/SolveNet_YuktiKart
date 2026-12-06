@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import { ChevronDown, ChevronUp, Inbox } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
-import { AdminActions, CLOSURE_ACTIONS, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
+import { AdminActions, CLOSURE_ACTIONS, DEMO_ACTIONS, ESCALATED_ACTIONS, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
 import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
@@ -82,7 +82,43 @@ function ClosurePanel({ t, onChanged }) {
   );
 }
 
-function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab }) {
+const votesLine = (v = {}) => `${v.fixed || 0} fixed · ${v.notFixed || 0} not fixed · ${v.cannotVerify || 0} cannot verify`;
+
+function VerifyPanel({ t, onChanged }) {
+  const end = t.verifyWindow?.end;
+  return (
+    <div data-testid={`verify-panel-${t.id}`} className="border-t border-purple-200 bg-purple-50/60 p-3">
+      <p className="text-sm font-bold text-purple-900">Community verification in progress</p>
+      <p data-testid={`verify-votes-${t.id}`} className="mt-1 text-sm font-semibold text-slate-900">Answers so far: {votesLine(t.closureVotes)}</p>
+      <p data-testid={`verify-window-${t.id}`} className="text-xs text-slate-700">{end ? `Window ${new Date(end) > new Date() ? "closes" : "closed"} ${format(new Date(end), "d MMM yyyy, h:mm a")}` : "Window not set"}</p>
+      <AdminActions ticket={t} onChanged={onChanged} only={DEMO_ACTIONS} />
+    </div>
+  );
+}
+
+function EscalatedPanel({ t, onChanged }) {
+  const d = t.finalDecision;
+  const before = t.reports?.[0]?.photoUrl || t.mediaUrl;
+  const votes = d ? { fixed: d.fixed, notFixed: d.notFixed, cannotVerify: d.cannotVerify } : t.closureVotes;
+  return (
+    <div data-testid={`escalated-panel-${t.id}`} className="border-t border-rose-200 bg-rose-50/60 p-3">
+      <p className="text-sm font-bold text-rose-900">Needs an admin decision</p>
+      {t.closure && (
+        <div className="mt-2 flex gap-2">
+          <Shot url={before} label={t.photoLabel} title="Original report" testid={`escalated-before-${t.id}`} />
+          <Shot url={t.closure.photoUrl} label={t.closure.photoLabel} title="Closure photo" testid={`escalated-after-${t.id}`} />
+        </div>
+      )}
+      <p data-testid={`escalated-reason-${t.id}`} className="mt-2 text-sm text-slate-900">{d?.reason || t.closure?.finalReason || "No decision reason was stored."}</p>
+      <p data-testid={`escalated-votes-${t.id}`} className="text-xs text-slate-700">
+        Reporter: {d ? (d.reporterVote ? d.reporterVote.replace("_", " ") : "no response") : "–"} · Neighbours: {votesLine(votes)}
+      </p>
+      <AdminActions ticket={t} onChanged={onChanged} only={ESCALATED_ACTIONS} />
+    </div>
+  );
+}
+
+function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab, escalatedTab }) {
   const [more, setMore] = useState(false);
   const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const open = () => onOpen(t.id);
@@ -117,7 +153,9 @@ function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab }) {
         </div>
       </div>
       {review && t.flaggedForReview && <ReviewPanel t={t} onChanged={onChanged} />}
-      {closureTab && t.closure && <ClosurePanel t={t} onChanged={onChanged} />}
+      {closureTab && t.closure && t.status === "PENDING_CLOSURE_APPROVAL" && <ClosurePanel t={t} onChanged={onChanged} />}
+      {closureTab && t.status === "PENDING_VERIFICATION" && <VerifyPanel t={t} onChanged={onChanged} />}
+      {escalatedTab && <EscalatedPanel t={t} onChanged={onChanged} />}
       <div className="border-t border-[#E2E8F0] px-3 py-1"><PriorityBreakdown ticket={t} /></div>
       <div className="border-t border-[#E2E8F0] px-3">
         <button type="button" data-testid={`ticket-details-toggle-${t.id}`} onClick={() => setMore((m) => !m)}
@@ -154,7 +192,7 @@ function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab }) {
                 Review decision: {t.reviewDecision.decision === "dismissed" ? "dispute dismissed, priority kept" : "closed as invalid"}{t.reviewDecision.reason ? ` – ${t.reviewDecision.reason}` : ""}
               </p>
             )}
-            <AdminActions ticket={t} onChanged={onChanged} exclude={[...(review && t.flaggedForReview ? REVIEW_ACTIONS : []), ...(closureTab && t.closure ? CLOSURE_ACTIONS : [])]} />
+            <AdminActions ticket={t} onChanged={onChanged} exclude={[...(review && t.flaggedForReview ? REVIEW_ACTIONS : []), ...(closureTab && t.closure ? CLOSURE_ACTIONS : []), ...(closureTab ? DEMO_ACTIONS : []), ...(escalatedTab ? ESCALATED_ACTIONS : [])]} />
             <TicketActions ticket={t} candidates={candidates} onChanged={onChanged} />
           </div>
         )}
@@ -196,7 +234,7 @@ export function AdminTabPage() {
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
       <ul className="grid gap-3 lg:grid-cols-2" data-testid={`admin-tab-list-${def.key}`}>
-        {list.map((t) => <TicketCard key={t.id} t={t} review={def.key === "review"} closureTab={def.key === "pending-closure"} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
+        {list.map((t) => <TicketCard key={t.id} t={t} review={def.key === "review"} closureTab={def.key === "pending-closure"} escalatedTab={def.key === "escalated"} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
       </ul>
       {data && !data.error && list.length === 0 && (
         <div data-testid="admin-tab-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center text-slate-600`}>

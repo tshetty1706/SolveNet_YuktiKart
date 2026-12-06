@@ -22,6 +22,7 @@ load_dotenv(ROOT_DIR / ".env")
 import ai_models  # noqa: E402
 import admin_actions  # noqa: E402
 import closure  # noqa: E402
+import finalize  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
 import neighbours  # noqa: E402
@@ -659,6 +660,7 @@ async def demo_reset(admin: dict = Depends(require_role("admin"))):
 admin_actions.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
 neighbours.register(api, db, require_role, scope_filter, ticket_out, admin_actions.audit)
 closure.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
+finalize.register(api, db, require_role, scope_filter, ticket_out)
 app.include_router(api)
 app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
 app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")
@@ -672,11 +674,13 @@ app.add_middleware(
 @app.on_event("startup")
 async def on_startup():
     app.state.init_task = asyncio.create_task(initial_seed())
+    app.state.final_task = asyncio.create_task(finalize.sweep_loop(db))
 
 
 @app.on_event("shutdown")
 async def on_shutdown():
-    app.state.init_task.cancel()
-    with suppress(asyncio.CancelledError):
-        await app.state.init_task
+    for task in (app.state.init_task, app.state.final_task):
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
     client.close()
