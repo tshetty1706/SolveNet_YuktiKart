@@ -15,6 +15,8 @@ import CitizenProfile from "@/pages/citizen/CitizenProfile";
 import AdminShell from "@/pages/admin/AdminShell";
 import { AdminTabPage, AdminMapPage } from "@/pages/admin/AdminPages";
 import WorkerShell from "@/pages/worker/WorkerShell";
+import WorkerTasks from "@/pages/worker/WorkerTasks";
+import WorkerTaskDetail from "@/pages/worker/WorkerTaskDetail";
 
 function App() {
   return (
@@ -40,7 +42,11 @@ function App() {
             <Route path=":tab" element={<AdminTabPage />} />
           </Route>
 
-          <Route path="/worker" element={<RequireRole role="worker"><WorkerShell /></RequireRole>} />
+          <Route path="/worker" element={<RequireRole role="worker"><WorkerShell /></RequireRole>}>
+            <Route index element={<WorkerTasks />} />
+            <Route path="task/:id" element={<WorkerTaskDetail />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

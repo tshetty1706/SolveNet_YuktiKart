@@ -136,7 +136,7 @@ function Body({ mode, st, onChanged }) {
       </div>
       {mode === "citizen" && <p className="text-xs text-slate-500">Ticket {t.id}</p>}
       {feed && <p data-testid="detail-feed-distance" className="text-sm text-slate-600">Reported by a neighbour · about {t.distanceM} m from your home pin</p>}
-      {feed && (t.mine || t.myVote) && <div className="mt-2"><VoteButtons ticketId={t.id} channel="feed" mine={t.mine} myVote={t.myVote} testid="detail-vote" /></div>}
+      {feed && (t.mine || t.myVote) && <div className="mt-2"><VoteButtons ticketId={t.id} channel="feed" phase={t.phase} mine={t.mine} myVote={t.myVote} testid="detail-vote" /></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusChip status={t.status} friendly />
         <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
@@ -225,7 +225,8 @@ const ACTION_TEXT = {
   worker_reassigned: "Worker reassigned", mapping_error_flagged: "Routing mismatch flagged", ticket_merged: "Tickets merged", ticket_split: "Report split off",
   ticket_kept_separate: "Kept separate", ticket_created: "Ticket created", report_merged_into_ticket: "Report added", demo_seed: "Demo data loaded",
   hidden_from_feed: "Hidden from feed", flagged_for_review: "Flagged for review by neighbour votes", review_dismissed: "Dispute dismissed, priority kept",
-  review_closed_invalid: "Closed as invalid after review",
+  review_closed_invalid: "Closed as invalid after review", closure_submitted: "Closure photo submitted by worker",
+  closure_approved: "Closure approved, community verification started", closure_rejected: "Closure rejected, sent back to worker",
 };
 
 const fmtVal = (v) => (v === true ? "yes" : v === false ? "no" : v ?? "none");

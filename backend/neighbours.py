@@ -14,7 +14,10 @@ import config
 import geo
 import priority
 
-REPORT_VALUES = {"confirm", "fake", "cannot_verify"}
+PHASE_VALUES = {"report": {"confirm", "fake", "cannot_verify"}, "closure": {"fixed", "not_fixed", "cannot_verify"}}
+PHASE_KINDS = {"report": ["nearby_issue"], "closure": ["closure_reporter", "closure_neighbour"]}
+VOTE_FIELDS = {"report": ("voteSummary", {"confirm": "confirms", "fake": "fakes", "cannot_verify": "cannotVerify"}),
+               "closure": ("closureVotes", {"fixed": "fixed", "not_fixed": "notFixed", "cannot_verify": "cannotVerify"})}
 CHANNELS = {"feed", "notification"}
 FEED_SORTS = {"newest", "priority", "nearest"}
 FIXED_DAYS_IN_FEED = 14
@@ -76,12 +79,25 @@ def check_review_flag(tk: dict) -> bool:
     return responding >= config.REVIEW_MIN_VOTES and f / responding >= config.REVIEW_FAKE_SHARE
 
 
+def vote_phase(tk: dict) -> str:
+    return "closure" if tk["status"] == "PENDING_VERIFICATION" else "report"
+
+
+def closure_open(tk: dict, now: datetime) -> bool:
+    w = tk.get("verifyWindow") or {}
+    return tk["status"] == "PENDING_VERIFICATION" and bool(w.get("end")) and now <= w["end"]
+
+
 def vote_out(v: dict) -> dict:
     return {k: v.get(k) for k in ("ticketId", "phase", "value", "channel", "distanceM", "createdAt")}
 
 
-async def notify_new_ticket(db, tk: dict) -> int:
-    """Push an in-app nearby_issue to every eligible neighbour of a NEW ticket (cap per user per day)."""
+
+PUSH_KINDS = ["nearby_issue", "closure_neighbour"]
+
+
+async def broadcast(db, tk: dict, kind: str, payload_for) -> int:
+    """Push an in-app notification to every eligible neighbour of a ticket (shared daily cap)."""
     lng, lat = tk["location"]["coordinates"]
     now = datetime.now(timezone.utc)
     day_start = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
@@ -94,19 +110,22 @@ async def notify_new_ticket(db, tk: dict) -> int:
         d = geo.haversine_m(lat, lng, u["homePin"]["coordinates"][1], u["homePin"]["coordinates"][0])
         if d > config.NEIGHBOUR_RADIUS_M:
             continue
-        today = await db.notifications.count_documents({"userId": u["id"], "kind": "nearby_issue", "createdAt": {"$gte": day_start}})
+        today = await db.notifications.count_documents({"userId": u["id"], "kind": {"$in": PUSH_KINDS}, "createdAt": {"$gte": day_start}})
         if today >= config.NOTIF_PER_USER_PER_DAY:
             continue
-        m = round10(d)
         await db.notifications.insert_one({
-            "id": str(uuid.uuid4()), "userId": u["id"], "ticketId": tk["id"], "kind": "nearby_issue", "channel": "in_app",
-            "payload": {"ticketId": tk["id"], "phase": "report", "thumbnail": tk.get("mediaUrl"), "photoLabel": tk.get("photoLabel"),
-                        "place": tk["placeName"], "distanceM": m, "category": tk["primaryCategory"],
-                        "text": f"Civic issue reported about {m} m from your home pin ({tk['placeName']}). "
-                                f"Confirm issue exists / Not present - fake / Cannot verify."},
-            "createdAt": now, "readAt": None, "answeredAt": None, "answer": None})
+            "id": str(uuid.uuid4()), "userId": u["id"], "ticketId": tk["id"], "kind": kind, "channel": "in_app",
+            "payload": payload_for(round10(d)), "createdAt": now, "readAt": None, "answeredAt": None, "answer": None})
         sent += 1
     return sent
+
+
+async def notify_new_ticket(db, tk: dict) -> int:
+    return await broadcast(db, tk, "nearby_issue", lambda m: {
+        "ticketId": tk["id"], "phase": "report", "thumbnail": tk.get("mediaUrl"), "photoLabel": tk.get("photoLabel"),
+        "place": tk["placeName"], "distanceM": m, "category": tk["primaryCategory"],
+        "text": f"Civic issue reported about {m} m from your home pin ({tk['placeName']}). "
+                f"Confirm issue exists / Not present - fake / Cannot verify."})
 
 
 class VoteBody(BaseModel):
@@ -146,12 +165,13 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
     admin_only = require_role("admin")
 
     async def my_votes(user_id: str, ids: list) -> dict:
-        return {v["ticketId"]: v["value"] async for v in db.votes.find(
-            {"voterId": user_id, "phase": "report", "ticketId": {"$in": ids}}, {"_id": 0, "ticketId": 1, "value": 1})}
+        return {(v["ticketId"], v["phase"]): v["value"] async for v in db.votes.find(
+            {"voterId": user_id, "ticketId": {"$in": ids}}, {"_id": 0, "ticketId": 1, "phase": 1, "value": 1})}
 
     async def closure_photos(ids: list) -> dict:
-        return {c["ticketId"]: {"photoUrl": c.get("photoUrl"), "photoLabel": c.get("photoLabel")}
-                async for c in db.closures.find({"ticketId": {"$in": ids}}, {"_id": 0, "ticketId": 1, "photoUrl": 1, "photoLabel": 1})}
+        return {c["ticketId"]: {"url": c.get("photoUrl"), "label": c.get("photoLabel")}
+                async for c in db.closures.find({"ticketId": {"$in": ids}, "adminDecision": "APPROVED"},
+                                                {"_id": 0, "ticketId": 1, "photoUrl": 1, "photoLabel": 1}).sort("timestamp", 1)}
 
     def card(tk: dict, dist: float, user_id: str, votes: dict, closures: dict) -> dict:
         photos = [{"url": e.get("photoUrl"), "label": e.get("photoLabel")} for e in tk.get("evidenceReports") or []
@@ -159,13 +179,15 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
         if not photos:
             photos = [{"url": tk.get("mediaUrl"), "label": tk.get("photoLabel") or "No photo"}]
         fixed = tk["status"].startswith("VERIFIED")
+        phase = vote_phase(tk)
         return {
             "id": tk["id"], "photos": photos, "category": tk["primaryCategory"], "status": tk["status"],
             "priority": {k: tk["priority"].get(k) for k in ("level", "total", "safetyForced")},
             "placeName": tk["placeName"], "distanceM": round10(dist), "createdAt": tk["createdAt"],
             "aiReason": short_reason(tk), "othersCount": int(tk.get("otherReportsCount") or 0),
-            "mine": is_participant(tk, user_id), "myVote": votes.get(tk["id"]), "fixed": fixed,
-            "closurePhoto": closures.get(tk["id"]) if fixed else None,
+            "phase": phase, "mine": phase == "report" and is_participant(tk, user_id),
+            "myVote": votes.get((tk["id"], phase)), "fixed": fixed,
+            "closurePhoto": closures.get(tk["id"]) if fixed or phase == "closure" else None,
         }
 
     @api.get("/feed")
@@ -214,46 +236,54 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
             raise HTTPException(404, "This issue is not in your nearby feed.")
         out = {k: v for k, v in ticket_out(tk).items() if k not in PRIVATE_FIELDS}
         out["distanceM"] = round10(ticket_distance(tk, *pin))
-        out["mine"] = is_participant(tk, user["id"])
-        out["myVote"] = (await my_votes(user["id"], [tk["id"]])).get(tk["id"])
+        out["phase"] = vote_phase(tk)
+        out["mine"] = out["phase"] == "report" and is_participant(tk, user["id"])
+        out["myVote"] = (await my_votes(user["id"], [tk["id"]])).get((tk["id"], out["phase"]))
         return {"ticket": out}
 
     @api.post("/tickets/{ticket_id}/vote")
     async def vote(ticket_id: str, body: VoteBody, user: dict = Depends(citizen)):
-        if body.phase != "report":
-            raise HTTPException(422, "Only report-phase votes are open right now.")
-        if body.value not in REPORT_VALUES:
-            raise HTTPException(422, "Vote must be confirm, fake or cannot_verify.")
+        if body.phase not in PHASE_VALUES:
+            raise HTTPException(422, "phase must be report or closure.")
+        if body.value not in PHASE_VALUES[body.phase]:
+            raise HTTPException(422, f"Vote must be one of: {', '.join(sorted(PHASE_VALUES[body.phase]))}.")
         if body.channel not in CHANNELS:
             raise HTTPException(422, "Unknown channel.")
-        existing = await db.votes.find_one({"ticketId": ticket_id, "voterId": user["id"], "phase": body.phase}, {"_id": 0})
+        key = {"ticketId": ticket_id, "voterId": user["id"], "phase": body.phase}
+        existing = await db.votes.find_one(key, {"_id": 0})
         if existing:
             return {"alreadyVoted": True, "vote": vote_out(existing), "message": "You have already voted on this issue."}
         tk = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
         if not tk or tk["status"] in HIDDEN_STATUSES:
             raise HTTPException(404, "Issue not found.")
-        if is_participant(tk, user["id"]):
-            raise HTTPException(403, "You reported this issue, so you cannot vote on it.")
-        pin = home(user)
-        if not pin or not user.get("optedInForNearby"):
-            raise HTTPException(403, "Turn on nearby help and set a home pin to verify issues.")
-        dist = ticket_distance(tk, *pin)
-        if dist > config.NEIGHBOUR_RADIUS_M:
-            raise HTTPException(403, f"Only neighbours within {config.NEIGHBOUR_RADIUS_M} m of the issue can vote.")
         now = datetime.now(timezone.utc)
-        doc = {"ticketId": ticket_id, "voterId": user["id"], "phase": body.phase, "value": body.value,
-               "channel": body.channel, "distanceM": round(dist, 1), "createdAt": now}
+        is_reporter = tk.get("reporterId") == user["id"]
+        if body.phase == "report" and is_participant(tk, user["id"]):
+            raise HTTPException(403, "You reported this issue, so you cannot vote on it.")
+        if body.phase == "closure" and not closure_open(tk, now):
+            raise HTTPException(409, "Closure voting is not open for this issue.")
+        pin = home(user)
+        dist = ticket_distance(tk, *pin) if pin else None
+        if not (body.phase == "closure" and is_reporter):
+            if not pin or not user.get("optedInForNearby"):
+                raise HTTPException(403, "Turn on nearby help and set a home pin to verify issues.")
+            if dist > config.NEIGHBOUR_RADIUS_M:
+                raise HTTPException(403, f"Only neighbours within {config.NEIGHBOUR_RADIUS_M} m of the issue can vote.")
+        doc = {**key, "value": body.value, "channel": body.channel, "distanceM": round(dist, 1) if dist is not None else None,
+               "voterRole": "reporter" if is_reporter else "neighbour", "createdAt": now}
         try:
             await db.votes.insert_one(dict(doc))
         except DuplicateKeyError:
-            existing = await db.votes.find_one({"ticketId": ticket_id, "voterId": user["id"], "phase": body.phase}, {"_id": 0})
+            existing = await db.votes.find_one(key, {"_id": 0})
             return {"alreadyVoted": True, "vote": vote_out(existing), "message": "You have already voted on this issue."}
-        field = {"confirm": "confirms", "fake": "fakes", "cannot_verify": "cannotVerify"}[body.value]
-        tk = await db.tickets.find_one_and_update({"id": ticket_id}, {"$inc": {f"voteSummary.{field}": 1}},
+        summary, fields = VOTE_FIELDS[body.phase]
+        tk = await db.tickets.find_one_and_update({"id": ticket_id}, {"$inc": {f"{summary}.{fields[body.value]}": 1}},
                                                   projection={"_id": 0}, return_document=True)
         await db.notifications.update_many(
-            {"userId": user["id"], "ticketId": ticket_id, "kind": "nearby_issue", "answeredAt": None},
+            {"userId": user["id"], "ticketId": ticket_id, "kind": {"$in": PHASE_KINDS[body.phase]}, "answeredAt": None},
             {"$set": {"answeredAt": now, "answer": body.value, "readAt": now}})
+        if body.phase == "closure":
+            return {"alreadyVoted": False, "vote": vote_out(doc), "message": "Thank you. Your answer was recorded."}
         flagged = False
         if not tk.get("flaggedForReview") and check_review_flag(tk):
             res = await db.tickets.update_one({"id": ticket_id, "flaggedForReview": {"$ne": True}}, {"$set": {"flaggedForReview": True}})

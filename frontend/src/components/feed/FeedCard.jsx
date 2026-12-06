@@ -14,12 +14,13 @@ const Photo = ({ p, alt, className = "" }) => (
 
 function Photos({ item }) {
   const [i, setI] = useState(0);
-  if (item.fixed) {
+  if (item.fixed || item.phase === "closure") {
     return (
       <div data-testid={`feed-before-after-${item.id}`} className="relative grid aspect-[4/3] grid-cols-2 gap-0.5 bg-slate-100">
         <div className="relative"><Photo p={item.photos[0]} alt="Before" /><span className="absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">Before</span></div>
         <div className="relative"><Photo p={item.closurePhoto || { label: "After photo coming soon" }} alt="After" /><span className="absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">After</span></div>
-        <span className="absolute bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white"><BadgeCheck className="h-3.5 w-3.5" /> Verified fixed</span>
+        {item.fixed ? <span className="absolute bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white"><BadgeCheck className="h-3.5 w-3.5" /> Verified fixed</span>
+          : <span data-testid={`feed-fix-submitted-${item.id}`} className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-purple-700 px-3 py-1 text-xs font-bold text-white">Fix submitted · is it fixed?</span>}
       </div>
     );
   }
@@ -75,7 +76,7 @@ export function FeedCard({ item, onOpen, onVoted }) {
         </div>
       </div>
       <div className="px-4 pb-4 pt-3">
-        <VoteButtons ticketId={item.id} channel="feed" myVote={item.myVote} mine={item.mine} testid={`feed-vote-${item.id}`} onVoted={(v) => onVoted(item.id, v)} />
+        <VoteButtons ticketId={item.id} channel="feed" phase={item.phase} myVote={item.myVote} mine={item.mine} testid={`feed-vote-${item.id}`} onVoted={(v) => onVoted(item.id, v)} />
       </div>
     </article>
   );

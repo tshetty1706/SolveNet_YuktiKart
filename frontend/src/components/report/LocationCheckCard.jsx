@@ -36,7 +36,7 @@ export function MiniMap({ lat, lng, accuracy }) {
   return <div ref={el} data-testid="location-mini-map" className="mt-3 h-40 w-full rounded-lg border border-slate-300" />;
 }
 
-export function LocationCheckCard({ id, loc, place, status, onRecheck }) {
+export function LocationCheckCard({ id, loc, place, status, onRecheck, weakText }) {
   const acc = loc?.accuracy;
   const measured = loc && acc != null && loc.source !== "pin";
   return (
@@ -60,7 +60,7 @@ export function LocationCheckCard({ id, loc, place, status, onRecheck }) {
               {acc > 50 && (
                 <p data-testid={`gps-weak-warning-${id}`} className="mt-2 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  GPS signal is weak (about {Math.round(acc)} m). Move to open sky for a better fix. You can still send; the report will be marked low location confidence.
+                  {weakText || `GPS signal is weak (about ${Math.round(acc)} m). Move to open sky for a better fix. You can still send; the report will be marked low location confidence.`}
                 </p>
               )}
             </>

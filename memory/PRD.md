@@ -76,3 +76,10 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Frontend: FeedPage, FeedCard, VoteButtons, NotificationsPage with vote buttons, TicketDetail mode="feed", ReviewPanel in admin Review tab, new admin actions.
 - Seed: Rohan home pin moved, INC-1012 reporter = Vikas, INC-1002 voters fixed; reset re-adds live votes to voteSummary.
 - Next: Phase 10 (worker app, closure, closure-phase votes).
+
+## Phase 10 — Field worker app, closure, auto-check, admin approval, broadcast (Dec 2026)
+- backend/closure.py: GET /worker/tasks (P1 pinned), GET /worker/tasks/{id}, POST /tickets/{id}/closure (geofence GEOFENCE_M + GPS_MAX_ACCURACY_M server-side, auto-check: detector ≥0.50 / router original class ≥0.60 / blur <30 → FAIL silently, PASS → PENDING_CLOSURE_APPROVAL), GET /tickets/{id}/closure, POST /tickets/{id}/closure/approve (PENDING_VERIFICATION, verifyWindow 7 days, closure_reporter + closure_neighbour notifications) and /closure/reject (note, closure_rejected to worker). Tickets point to current closure via closureId; closures have unique id.
+- Vote endpoint now supports phase "closure" (fixed/not_fixed/cannot_verify) only while PENDING_VERIFICATION within window; reporter may vote without radius check; counts in ticket.closureVotes; no priority change.
+- Frontend: worker routes /worker, /worker/task/:id, /worker/notifications; ClosureForm (camera, location card, demo presets At site/Far); admin ClosurePanel in Pending Closure tab; feed/notifications closure vote buttons with before/after.
+- Seed: w1 has INC-1001 (P1), INC-1012, INC-1008 (pending closure, real before/after photo repaired_road_1.jpg); INC-1011 PENDING_VERIFICATION with cleaned_street_1.jpg.
+- Not built (Phase 11): final status decision, fast-forward/finalize buttons.

@@ -18,6 +18,8 @@ SEED_PHOTOS = {
     1013: "pothole_cluster_2.jpg", 1004: "garbage_1.jpg", 1010: "garbage_2.jpg", 1014: "garbage_3.jpg", 1011: "waterlogging_1.jpg",
 }
 
+AFTER_PHOTOS = {1008: "repaired_road_1.jpg", 1011: "cleaned_street_1.jpg"}
+
 DEPT = {
     "ROAD_DAMAGE": "Roads & Traffic",
     "WATER_LEAKAGE": "Water Supply (Hydraulic)",
@@ -86,8 +88,8 @@ CITIZENS = [
 
 # key, loc(offset|abs), ward, cat, status, text, urgency, det(count,cov,conf), router(label,conf), extra, confirms, fakes, hrs_ago, worker
 T = [
-    dict(n=1001, loc=(32, 55), cat="ROAD_DAMAGE", status="CONFIRMED", text="Severe pothole outside the school gate", urg="HIGH",
-         det=(2, 0.17, 0.91), extra=2, conf=5, fake=0, hrs=30),
+    dict(n=1001, loc=(32, 55), cat="ROAD_DAMAGE", status="IN_PROGRESS", text="Severe pothole outside the school gate", urg="HIGH",
+         det=(2, 0.17, 0.91), extra=2, conf=5, fake=0, hrs=30, worker="w1"),
     dict(n=1002, loc=(45, 15), cat="WATER_LEAKAGE", status="NEW", text="Pipe burst near hospital, water gushing on the road", urg="CRITICAL",
          det=None, extra=0, conf=2, fake=0, hrs=3, textonly=True),
     dict(n=1003, loc=(32, -55), cat="ROAD_DAMAGE", status="NEW", text="Dangerous potholes all across the lane near school", urg="CRITICAL",
@@ -101,13 +103,15 @@ T = [
     dict(n=1007, loc=(-64, 0), cat="ROAD_DAMAGE", status="DISPUTED", text="Pothole near bus stop", urg="MEDIUM",
          det=(1, 0.08, 0.84), extra=1, conf=3, fake=0, hrs=200, worker="w1", closure="DISPUTED"),
     dict(n=1008, loc=(-32, 55), cat="ROAD_DAMAGE", status="PENDING_CLOSURE_APPROVAL", text="Deep pothole, bikes skidding", urg="HIGH",
-         det=(2, 0.10, 0.89), extra=1, conf=2, fake=0, hrs=120, worker="w1", closure="PENDING"),
+         det=(2, 0.10, 0.89), extra=1, conf=2, fake=0, hrs=120, worker="w1", closure="PENDING",
+         notes="Pothole filled with hot mix and levelled with the road."),
     dict(n=1009, loc=(-40, 10), cat="ROAD_DAMAGE", status="VERIFIED_CLOSED", text="Pothole repaired last week", urg="MEDIUM",
          det=(1, 0.06, 0.82), extra=0, conf=2, fake=0, hrs=260, worker="w1", closure="VERIFIED", fixed_days=3),
     dict(n=1010, loc=(20, -25), cat="SOLID_WASTE", status="VERIFIED_BY_REPORTER", text="Garbage cleared", urg="LOW",
          det=None, router=("garbage", 0.71), extra=0, conf=1, fake=0, hrs=240, worker="w3", closure="VERIFIED", fixed_days=5),
-    dict(n=1011, loc=(5, 45), cat="DRAINAGE", status="IN_PROGRESS", text="Waterlogging in front of shops", urg="HIGH",
-         det=None, router=("waterlogging", 0.83), extra=2, conf=3, fake=0, hrs=72, worker="w2"),
+    dict(n=1011, loc=(5, 45), cat="DRAINAGE", status="PENDING_VERIFICATION", text="Waterlogging in front of shops", urg="HIGH",
+         det=None, router=("waterlogging", 0.83), extra=2, conf=3, fake=0, hrs=72, worker="w2", closure="VERIFY",
+         notes="Drain cleared, water pumped out, road dry."),
     dict(n=1012, loc=(-32, -55), cat="ROAD_DAMAGE", status="IN_PROGRESS", text="Pothole growing near junction", urg="MEDIUM",
          det=(1, 0.07, 0.78), extra=0, conf=1, fake=0, hrs=48, worker="w1", rep=5),
     dict(n=1013, abs=(19.1902, 72.9701), cat="ROAD_DAMAGE", status="NEW", text="Potholes near Civil Hospital gate", urg="HIGH",
@@ -241,17 +245,28 @@ def build_docs():
             tk["fixedAt"] = now - timedelta(days=t["fixed_days"])
         tickets.append(tk)
         if t.get("closure"):
+            kind = t["closure"]
+            after = AFTER_PHOTOS.get(t["n"])
+            after_url = f"/api/seed-images/{after}" if after and (SEED_IMG_DIR / after).is_file() else None
+            approved = kind != "PENDING"
+            start = now - timedelta(days=2) if kind == "VERIFY" else now - timedelta(days=7)
+            end = start + timedelta(days=7)
+            cid = f"CLS-{tid}"
+            tk["closureId"] = cid
+            if kind == "VERIFY":
+                tk["verifyWindow"] = {"start": start, "end": end}
             closures.append({
-                "ticketId": tid, "workerId": t.get("worker"), "photoUrl": None, "photoLabel": "Placeholder – closure photo",
-                "gps": point(lat, lng), "timestamp": now - timedelta(days=2),
+                "id": cid, "ticketId": tid, "workerId": t.get("worker"), "photoUrl": after_url,
+                "photoLabel": None if after_url else "Placeholder – closure photo",
+                "gps": point(*offset(lat, lng, 5, 6)), "accuracyM": 9, "locationSource": "simulated", "captureSource": "seeded",
+                "notes": t.get("notes", ""), "timestamp": now - timedelta(days=3 if kind == "VERIFY" else 2),
                 "autoCheck": {"gpsDistanceM": 8, "defectPersists": False, "blurScore": 120, "result": "PASS",
-                              "reason": "MOCK check: no defect detected, GPS within 50 m"},
-                "adminDecision": None if t["closure"] == "PENDING" else "APPROVED",
-                "windowStart": None if t["closure"] == "PENDING" else now - timedelta(days=7),
-                "windowEnd": None if t["closure"] == "PENDING" else now,
-                "finalStatus": status if t["closure"] != "PENDING" else None,
+                              "reason": "Seeded demo values: no defect detected, photo sharp, GPS within 50 m", "mock": False},
+                "adminDecision": "APPROVED" if approved else None, "adminNote": None,
+                "windowStart": start if approved else None, "windowEnd": end if approved else None,
+                "finalStatus": status if kind in ("DISPUTED", "VERIFIED") else None,
                 "finalReason": ("Reporter said fixed but neighbours said not fixed (split decision) → Escalated"
-                                if t["closure"] == "DISPUTED" else None),
+                                if kind == "DISPUTED" else None),
                 "demo": True})
     by_id = {tk["id"]: tk for tk in tickets}
 
@@ -288,10 +303,12 @@ async def seed_all(db, actor="system"):
     for v in d["votes"]:
         await db.votes.replace_one({"ticketId": v["ticketId"], "voterId": v["voterId"], "phase": v["phase"]}, v, upsert=True)
     for c in d["closures"]:
-        await db.closures.replace_one({"ticketId": c["ticketId"]}, c, upsert=True)
-    field = {"confirm": "confirms", "fake": "fakes", "cannot_verify": "cannotVerify"}
-    async for v in db.votes.find({"demo": {"$ne": True}, "phase": "report", "ticketId": {"$in": [t["id"] for t in d["tickets"]]}}, {"_id": 0}):
-        await db.tickets.update_one({"id": v["ticketId"]}, {"$inc": {f"voteSummary.{field[v['value']]}": 1}})
+        await db.closures.replace_one({"id": c["id"]}, c, upsert=True)
+    fields = {"report": ("voteSummary", {"confirm": "confirms", "fake": "fakes", "cannot_verify": "cannotVerify"}),
+              "closure": ("closureVotes", {"fixed": "fixed", "not_fixed": "notFixed", "cannot_verify": "cannotVerify"})}
+    async for v in db.votes.find({"demo": {"$ne": True}, "ticketId": {"$in": [t["id"] for t in d["tickets"]]}}, {"_id": 0}):
+        summary, field = fields[v["phase"]]
+        await db.tickets.update_one({"id": v["ticketId"]}, {"$inc": {f"{summary}.{field[v['value']]}": 1}})
     for tk in d["tickets"]:
         await priority.recompute_priority(db, tk["id"])
     await db.audit_log.insert_one({"actor": actor, "role": "system", "action": "demo_seed", "ticketId": None,

@@ -23,6 +23,34 @@ function NearbyIssue({ n, onVoted }) {
   );
 }
 
+const Thumb = ({ url, label }) => (
+  <figure className="min-w-0 flex-1">
+    {url ? <img src={mediaSrc(url)} alt={label} className="aspect-[4/3] w-full rounded-xl object-cover" />
+      : <div className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-slate-200 text-slate-500"><ImageOff className="h-5 w-5" /></div>}
+    <figcaption className="mt-0.5 text-[11px] font-semibold text-slate-600">{label}</figcaption>
+  </figure>
+);
+
+function ClosureCheck({ n, onVoted }) {
+  const p = n.payload || {};
+  const reporter = n.kind === "closure_reporter";
+  return (
+    <div className="mt-2">
+      <p className="text-sm text-slate-900" data-testid="notification-text">{p.text}</p>
+      <div className="mt-2 flex gap-2" data-testid={`notification-before-after-${n.id}`}>
+        <Thumb url={p.beforePhoto} label="Original" /><Thumb url={p.afterPhoto} label="Closure photo" />
+      </div>
+      <p className="mt-1 flex items-center gap-1 text-xs text-slate-600"><MapPin className="h-3.5 w-3.5" /> {p.place}{p.distanceM != null ? ` · about ${p.distanceM} m from your home pin` : ""}</p>
+      <div className="mt-2">
+        {n.answeredAt ? <VoteAnswer value={n.answer} testid={`notification-answer-${n.id}`} />
+          : <VoteButtons ticketId={p.ticketId} channel="notification" phase="closure" reporter={reporter} testid={`notification-vote-${n.id}`} onVoted={(v) => onVoted(n.id, v)} />}
+      </div>
+    </div>
+  );
+}
+
+const KIND_TITLES = { nearby_issue: "Issue near your home", closure_reporter: "Your issue was marked resolved", closure_neighbour: "Community verification" };
+
 export default function NotificationsPage() {
   const [items, setItems] = useState(null);
   const [unread, setUnread] = useState(0);
@@ -60,9 +88,10 @@ export default function NotificationsPage() {
           <li key={n.id} data-testid={`notification-${n.kind}`} data-notification-id={n.id}
             className={`rounded-2xl border bg-white p-4 shadow-sm ${n.readAt ? "border-[#E2E8F0]" : "border-blue-300"}`}>
             <p className="flex items-center gap-2 text-xs font-semibold capitalize text-slate-500">
-              <Bell className="h-3.5 w-3.5" /> {n.kind === "nearby_issue" ? "Issue near your home" : n.kind.replace(/_/g, " ")} · {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+              <Bell className="h-3.5 w-3.5" /> {KIND_TITLES[n.kind] || n.kind.replace(/_/g, " ")} · {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
             </p>
             {n.kind === "nearby_issue" ? <NearbyIssue n={n} onVoted={answered} />
+              : n.kind.startsWith("closure_") && n.kind !== "closure_rejected" ? <ClosureCheck n={n} onVoted={answered} />
               : <p className="mt-1 text-slate-900" data-testid="notification-text">{n.payload?.text}</p>}
           </li>
         ))}

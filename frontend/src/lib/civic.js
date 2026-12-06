@@ -101,6 +101,8 @@ export const VOTE_ANSWERS = {
   confirm: "You confirmed this issue",
   fake: "You said not present",
   cannot_verify: "You said you cannot verify",
+  fixed: "You said it is fixed",
+  not_fixed: "You said it is still not fixed",
 };
 
 export const SOURCE_NAMES = { gps: "GPS", pin: "Map pin", simulated: "Simulated", seeded: "Demo data" };

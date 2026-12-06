@@ -21,6 +21,7 @@ load_dotenv(ROOT_DIR / ".env")
 
 import ai_models  # noqa: E402
 import admin_actions  # noqa: E402
+import closure  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
 import neighbours  # noqa: E402
@@ -71,7 +72,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "votes": [
         IndexModel([("ticketId", ASCENDING), ("voterId", ASCENDING), ("phase", ASCENDING)], name="vote_unique", unique=True),
     ],
-    "closures": [IndexModel([("ticketId", ASCENDING)], name="ticketId")],
+    "closures": [IndexModel([("ticketId", ASCENDING)], name="ticketId"), IndexModel([("id", ASCENDING)], name="id", unique=True, sparse=True)],
     "notifications": [
         IndexModel([("userId", ASCENDING), ("createdAt", DESCENDING)], name="user_created"),
         IndexModel([("userId", ASCENDING), ("ticketId", ASCENDING), ("kind", ASCENDING)], name="user_ticket_kind"),
@@ -242,7 +243,14 @@ async def notifications(user: dict = Depends(current_user)):
 async def list_tickets(admin: dict = Depends(require_role("admin"))):
     docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).to_list(500)
     docs.sort(key=lambda t: (t["priority"]["level"] == "P1", t["priority"]["total"] if t["priority"]["total"] is not None else -1, t["createdAt"]), reverse=True)
-    return {"items": [ticket_out(t) for t in docs], "scope": admin.get("adminScope")}
+    cids = [t["closureId"] for t in docs if t.get("closureId")]
+    cls = {c["id"]: c async for c in db.closures.find({"id": {"$in": cids}}, {"_id": 0})}
+    items = []
+    for t in docs:
+        out = ticket_out(t)
+        out["closure"] = closure.closure_out(cls.get(t.get("closureId")), t)
+        items.append(out)
+    return {"items": items, "scope": admin.get("adminScope")}
 
 
 @api.get("/tickets/{ticket_id}")
@@ -384,15 +392,6 @@ async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(re
     await priority.recompute_priority(db, new_id)
     return {"original": ticket_out(await db.tickets.find_one({"id": tk["id"]}, {"_id": 0})),
             "created": ticket_out(await db.tickets.find_one({"id": new_id}, {"_id": 0}))}
-
-
-@api.get("/worker/tasks")
-async def worker_tasks(worker: dict = Depends(require_role("worker"))):
-    docs = await db.tickets.find(
-        {"assignedWorkerId": worker.get("workerId"), "status": {"$in": ["IN_PROGRESS", "PENDING_CLOSURE_APPROVAL"]}},
-        {"_id": 0}).to_list(100)
-    docs.sort(key=lambda t: t["priority"]["total"] or 0, reverse=True)
-    return {"items": [ticket_out(t) for t in docs]}
 
 
 REPORT_CATEGORIES = set(seed.DEPT)
@@ -659,6 +658,7 @@ async def demo_reset(admin: dict = Depends(require_role("admin"))):
 
 admin_actions.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
 neighbours.register(api, db, require_role, scope_filter, ticket_out, admin_actions.audit)
+closure.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
 app.include_router(api)
 app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
 app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")

@@ -19,6 +19,9 @@ const DEFS = {
   "review-dismiss": { label: "Dismiss dispute & retain priority", icon: ShieldCheck, path: "review/dismiss", title: "Dismiss the dispute and keep the priority", hint: "Optional note for the audit log" },
   "review-close-invalid": { label: "Close as invalid", icon: Ban, path: "review/close-invalid", title: "Close as invalid", min: 3, hint: "Why is this report not valid? (required)" },
 };
+DEFS["closure-approve"] = { label: "Approve closure", icon: CheckCircle2, path: "closure/approve", direct: true };
+DEFS["closure-reject"] = { label: "Reject closure", icon: Ban, path: "closure/reject", title: "Reject the closure", min: 3, hint: "What is still wrong? The worker sees this note." };
+export const CLOSURE_ACTIONS = ["closure-approve", "closure-reject"];
 export const REVIEW_ACTIONS = ["review-dismiss", "review-close-invalid"];
 
 export function AdminActions({ ticket: t, onChanged, only, exclude = [] }) {
@@ -64,7 +67,7 @@ export function AdminActions({ ticket: t, onChanged, only, exclude = [] }) {
           const Icon = DEFS[a].icon;
           return (
             <button key={a} type="button" data-testid={`action-${a}-${t.id}`} disabled={busy}
-              onClick={() => (a === "confirm" ? run("confirm") : setMode(a))} className={btn}>
+              onClick={() => (a === "confirm" || DEFS[a].direct ? run(a) : setMode(a))} className={btn}>
               <Icon className="h-4 w-4" /> {DEFS[a].label}
             </button>
           );

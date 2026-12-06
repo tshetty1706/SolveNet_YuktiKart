@@ -6,7 +6,7 @@ import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
-import { AdminActions, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
+import { AdminActions, CLOSURE_ACTIONS, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
 import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
@@ -52,7 +52,37 @@ function ReviewPanel({ t, onChanged }) {
   );
 }
 
-function TicketCard({ t, candidates, onOpen, onChanged, review }) {
+const Shot = ({ url, label, title, testid }) => (
+  <figure className="min-w-0 flex-1">
+    {url ? <img src={mediaSrc(url)} alt={title} data-testid={testid} className="aspect-[4/3] w-full rounded-xl object-cover" />
+      : <PhotoPlaceholder label={label || "No photo"} className="aspect-[4/3] w-full !p-1 text-[9px]" />}
+    <figcaption className="mt-1 text-xs font-semibold text-slate-700">{title}</figcaption>
+  </figure>
+);
+
+function ClosurePanel({ t, onChanged }) {
+  const c = t.closure;
+  const ac = c.autoCheck || {};
+  const before = t.reports?.[0]?.photoUrl || t.mediaUrl;
+  return (
+    <div data-testid={`closure-panel-${t.id}`} className="border-t border-purple-200 bg-purple-50/60 p-3">
+      <p className="text-sm font-bold text-purple-900">Closure waiting for approval</p>
+      <div className="mt-2 flex gap-2">
+        <Shot url={before} label={t.photoLabel} title="Original report" testid={`closure-before-${t.id}`} />
+        <Shot url={c.photoUrl} label={c.photoLabel} title="Closure photo" testid={`closure-after-${t.id}`} />
+      </div>
+      <div className="mt-2 space-y-1 text-xs text-slate-800">
+        <p data-testid={`closure-gps-${t.id}`} className="font-mono">Issue {t.lat.toFixed(5)}, {t.lng.toFixed(5)} · Closure {c.lat?.toFixed(5)}, {c.lng?.toFixed(5)}</p>
+        <p data-testid={`closure-distance-${t.id}`}>Closure taken {c.distanceM} m from the issue pin{c.accuracyM != null ? ` · GPS accuracy about ${Math.round(c.accuracyM)} m` : ""}{c.locationSource === "simulated" ? " · simulated (demo)" : ""}</p>
+        <p data-testid={`closure-autocheck-${t.id}`}><span className={`mr-1 rounded-full px-2 py-0.5 font-bold ${ac.result === "PASS" ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900"}`}>Auto-check {ac.result}</span>{ac.mock && <MockAiBadge />} {ac.reason}</p>
+        <p data-testid={`closure-notes-${t.id}`}>Worker notes: {c.notes || "none"}</p>
+      </div>
+      <AdminActions ticket={t} onChanged={onChanged} only={CLOSURE_ACTIONS} />
+    </div>
+  );
+}
+
+function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab }) {
   const [more, setMore] = useState(false);
   const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const open = () => onOpen(t.id);
@@ -87,6 +117,7 @@ function TicketCard({ t, candidates, onOpen, onChanged, review }) {
         </div>
       </div>
       {review && t.flaggedForReview && <ReviewPanel t={t} onChanged={onChanged} />}
+      {closureTab && t.closure && <ClosurePanel t={t} onChanged={onChanged} />}
       <div className="border-t border-[#E2E8F0] px-3 py-1"><PriorityBreakdown ticket={t} /></div>
       <div className="border-t border-[#E2E8F0] px-3">
         <button type="button" data-testid={`ticket-details-toggle-${t.id}`} onClick={() => setMore((m) => !m)}
@@ -123,7 +154,7 @@ function TicketCard({ t, candidates, onOpen, onChanged, review }) {
                 Review decision: {t.reviewDecision.decision === "dismissed" ? "dispute dismissed, priority kept" : "closed as invalid"}{t.reviewDecision.reason ? ` – ${t.reviewDecision.reason}` : ""}
               </p>
             )}
-            <AdminActions ticket={t} onChanged={onChanged} exclude={review && t.flaggedForReview ? REVIEW_ACTIONS : []} />
+            <AdminActions ticket={t} onChanged={onChanged} exclude={[...(review && t.flaggedForReview ? REVIEW_ACTIONS : []), ...(closureTab && t.closure ? CLOSURE_ACTIONS : [])]} />
             <TicketActions ticket={t} candidates={candidates} onChanged={onChanged} />
           </div>
         )}
@@ -165,7 +196,7 @@ export function AdminTabPage() {
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
       <ul className="grid gap-3 lg:grid-cols-2" data-testid={`admin-tab-list-${def.key}`}>
-        {list.map((t) => <TicketCard key={t.id} t={t} review={def.key === "review"} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
+        {list.map((t) => <TicketCard key={t.id} t={t} review={def.key === "review"} closureTab={def.key === "pending-closure"} candidates={candidatesFor(t)} onOpen={setOpenId} onChanged={() => setBump((b) => b + 1)} />)}
       </ul>
       {data && !data.error && list.length === 0 && (
         <div data-testid="admin-tab-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center text-slate-600`}>

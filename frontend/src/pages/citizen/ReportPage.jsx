@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LocationCheckCard, SOURCE_LABELS } from "@/components/report/LocationCheckCard";
 import { usePlaceName } from "@/lib/usePlaceName";
+import { useGps } from "@/lib/useGps";
 import { toast } from "sonner";
 import { AlertTriangle, Check, Copy, Loader2, RefreshCw, ShieldAlert } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
@@ -24,21 +25,6 @@ const PRESETS = [
   { key: "hospital", label: "Near Kalyan Nursing Hospital (Kalyan East)", lat: 19.24042, lng: 73.15057 },
   { key: "outside", label: "Outside covered wards (Pune)", lat: 18.5204, lng: 73.8567 },
 ];
-
-const useGps = (enabled, tick) => {
-  const [gps, setGps] = useState({ status: "locating" });
-  useEffect(() => {
-    if (!enabled) return;
-    setGps({ status: "locating" });
-    if (!navigator.geolocation) return setGps({ status: "unavailable" });
-    navigator.geolocation.getCurrentPosition(
-      (p) => setGps({ status: "ok", lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      (e) => setGps({ status: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-    );
-  }, [enabled, tick]);
-  return gps;
-};
 
 function Done({ result }) {
   const [copied, setCopied] = useState(false);

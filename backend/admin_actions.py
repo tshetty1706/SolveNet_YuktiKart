@@ -33,6 +33,8 @@ def allowed_actions(tk: dict) -> list:
         out.append("assign")
     if s == "IN_PROGRESS" and has_worker:
         out.append("reassign")
+    if s == "PENDING_CLOSURE_APPROVAL":
+        out += ["closure-approve", "closure-reject"]
     if tk.get("flaggedForReview") and s not in ("CLOSED_INVALID", "MERGED"):
         out += ["review-dismiss", "review-close-invalid"]
     if not tk.get("hiddenFromFeed") and s not in ("CLOSED_INVALID", "MERGED"):
