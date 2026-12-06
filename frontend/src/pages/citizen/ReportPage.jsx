@@ -16,8 +16,12 @@ import { fieldCls, outlineBtn, primaryBtn } from "@/components/common/ui-bits";
 
 const CATS = ["ROAD_DAMAGE", "SOLID_WASTE", "DRAINAGE", "WATER_LEAKAGE", "OTHER"];
 const PRESETS = [
-  { key: "school", label: "Kalyan East – near Holy Cross School", lat: 19.24063, lng: 73.15036 },
-  { key: "thane", label: "Thane – near Civil Hospital", lat: 19.1902, lng: 72.9701 },
+  { key: "kalyan-east", label: "Inside Kalyan East ward", lat: 19.2100, lng: 73.1600 },
+  { key: "kalyan-west", label: "Inside Kalyan West ward", lat: 19.2550, lng: 73.0950 },
+  { key: "thane", label: "Inside Thane ward", lat: 19.2200, lng: 73.0100 },
+  { key: "dombivli", label: "Inside Dombivli ward", lat: 19.1950, lng: 73.1000 },
+  { key: "school", label: "Near Holy Cross School (Kalyan East)", lat: 19.24063, lng: 73.15036 },
+  { key: "hospital", label: "Near Kalyan Nursing Hospital (Kalyan East)", lat: 19.24042, lng: 73.15057 },
   { key: "outside", label: "Outside covered wards (Pune)", lat: 18.5204, lng: 73.8567 },
 ];
 

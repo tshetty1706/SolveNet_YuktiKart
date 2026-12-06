@@ -44,6 +44,7 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
             )}
           </div>
           <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.ward || "Outside wards"}</span></p>
+          <p data-testid={`ticket-place-${t.id}`} className="truncate text-xs text-slate-600">{t.placeName} · {t.department}</p>
           <p className="text-xs text-slate-500">{formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</p>
           <p data-testid={`ticket-summary-${t.id}`} className="mt-0.5 truncate text-sm text-slate-700">{t.text || t.fusionReason}</p>
           {flags.length > 0 && (
@@ -62,6 +63,12 @@ function TicketCard({ t, candidates, onOpen, onChanged }) {
         {more && (
           <div data-testid={`ticket-details-${t.id}`} className="space-y-2 pb-3">
             <AiWhy text={t.aiWhy} mock={t.mock} seeded={t.seeded} />
+            <div data-testid={`ticket-routing-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
+              <p className="mb-0.5 font-semibold text-slate-600">Where it goes</p>
+              <p>Ward: {t.ward || "None (outside jurisdiction)"}. {t.wardReason}</p>
+              <p>Nearest place: {t.nearestPoi ? `${t.nearestPoi.name} (${t.nearestPoi.type}, about ${t.nearestPoi.distanceM} m)` : "No school, hospital, station or market within 100 m"}.</p>
+              <p>Department: {t.department}. {t.routingReason}</p>
+            </div>
             <div data-testid={`ticket-fusion-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
               <p className="mb-0.5 font-semibold text-slate-600">How the category was decided{t.fusionConsistency ? ` (${t.fusionConsistency})` : ""}</p>{t.fusionReason}
             </div>

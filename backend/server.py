@@ -22,6 +22,7 @@ load_dotenv(ROOT_DIR / ".env")
 import ai_models  # noqa: E402
 import dedupe  # noqa: E402
 import fusion  # noqa: E402
+import routing  # noqa: E402
 import config  # noqa: E402
 import report_service  # noqa: E402
 import seed  # noqa: E402
@@ -299,6 +300,25 @@ async def merge_ticket(ticket_id: str, body: MergeBody, admin: dict = Depends(re
     return ticket_out(await db.tickets.find_one({"id": tgt["id"]}, {"_id": 0}))
 
 
+@api.post("/tickets/{ticket_id}/keep-separate")
+async def keep_separate(ticket_id: str, body: ReasonBody, admin: dict = Depends(require_role("admin"))):
+    reason = clean_reason(body.reason)
+    tk = await db.tickets.find_one({"id": ticket_id, **scope_filter(admin)}, {"_id": 0})
+    if not tk:
+        raise HTTPException(404, "Ticket not found in your scope.")
+    other = tk.get("possibleDuplicateOf")
+    if not other:
+        raise HTTPException(409, "This ticket is not marked as a possible duplicate.")
+    now = datetime.now(timezone.utc)
+    await db.tickets.update_one({"id": tk["id"]}, {"$set": {
+        "possibleDuplicateOf": None, "keptSeparateFrom": other, "updatedAt": now,
+        "duplicateReason": f"Kept separate from {other} by an admin: {reason}"}})
+    await db.audit_log.insert_one({
+        "actor": admin["id"], "role": "admin", "action": "ticket_kept_separate", "ticketId": tk["id"],
+        "oldValue": {"possibleDuplicateOf": other}, "newValue": {"possibleDuplicateOf": None}, "reason": reason, "ts": now})
+    return ticket_out(await db.tickets.find_one({"id": tk["id"]}, {"_id": 0}))
+
+
 @api.post("/tickets/{ticket_id}/split")
 async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(require_role("admin"))):
     reason = clean_reason(body.reason)
@@ -317,7 +337,8 @@ async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(re
     now = datetime.now(timezone.utc)
     cat = rep.get("finalCategory") or rep.get("category") or tk["primaryCategory"]
     c = rep["location"]["coordinates"]
-    ward = await detect_ward(c[1], c[0])
+    gi = await routing.locate(db, c[1], c[0], cat)
+    ward = gi["ward"]
     new_id = f"INC-{await report_service.next_seq(db, 'ticket')}"
     ev = next((e for e in tk.get("evidenceReports", []) if e.get("reportId") == body.reportId), None) or {
         "reportId": rep["id"], "userId": rep["userId"], "photoUrl": rep.get("mediaUrl"), "text": rep.get("text", ""), "timestamp": rep["createdAt"]}
@@ -325,9 +346,9 @@ async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(re
     note = f"Split from {tk['id']} by an admin: {reason}"
     ai = rep.get("aiResult") or tk.get("aiResult")
     new_tk = {
-        "id": new_id, "categories": [cat], "primaryCategory": cat, "department": seed.DEPT[cat], "ward": ward,
-        "location": rep["location"], "placeName": ward or "Outside covered wards", "reportIds": [rep["id"]],
-        "evidenceReports": [ev], "otherReportsCount": 0, "status": "NEW",
+        "id": new_id, "categories": [cat], "primaryCategory": cat, "department": gi["department"], "ward": ward,
+        "location": rep["location"], "placeName": gi["placeName"], "nearestPoi": gi["nearestPoi"], "reportIds": [rep["id"]],
+        "evidenceReports": [ev], "otherReportsCount": 0, "status": gi["status"],
         "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
                      "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
         "possibleDuplicateOf": None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
@@ -335,8 +356,7 @@ async def split_ticket(ticket_id: str, body: SplitBody, admin: dict = Depends(re
         "evidenceStatus": rep.get("evidenceStatus", "OK"), "evidenceFlags": rep.get("evidenceFlags", []),
         "evidenceReason": rep.get("evidenceReason", ""), "locationConfidence": rep.get("locationConfidence"),
         "aiResult": ai, "aiWhy": tk.get("aiWhy"), "severityReason": tk.get("severityReason"), "duplicateReason": note,
-        "routingReason": f"{cat} → {seed.DEPT[cat]} (simple category mapping; full routing arrives in a later phase)",
-        "wardReason": f"Inside {ward} polygon (simplified demo geometry)" if ward else "Outside jurisdiction / manual selection needed",
+        "routingReason": gi["routingReason"], "wardReason": gi["wardReason"],
         "fusionReason": rep.get("fusionReason"), "fusionConsistency": rep.get("fusionConsistency"), "fusionCode": rep.get("fusionCode"),
         "textResult": rep.get("textResult"), "captureSource": rep.get("captureSource"), "photoLabel": None,
         "mediaUrl": rep.get("mediaUrl"), "text": rep.get("text", ""), "createdAt": now, "updatedAt": now,
@@ -453,12 +473,11 @@ async def create_report(
         "router": {"label": route["label"], "confidence": route["confidence"], "probs": route["probs"], "mock": route["mock"]},
         "count": det["count"], "coverage": det["coverage_fraction"], "mock": ai_is_mock,
     }
-    ward = await detect_ward(lat, lng)
-    ward_reason = f"Inside {ward} polygon (simplified demo geometry)" if ward else "Outside jurisdiction / manual selection needed"
     text_res = analyze_text(text)
     fz = fusion.fuse(text_res, bool(text), det, route, category)
     final_cat = fz["category"]
-    dept = seed.DEPT[final_cat]
+    gi = await routing.locate(db, lat, lng, final_cat)
+    ward, ward_reason, dept = gi["ward"], gi["wardReason"], gi["department"]
     cat_label = CATEGORY_NAMES[final_cat]
     try:
         captured = datetime.fromisoformat(capturedAt.replace("Z", "+00:00")) if capturedAt else now
@@ -492,9 +511,9 @@ async def create_report(
     ticket = {
         "id": tid, "categories": list(dict.fromkeys([final_cat] + text_res["categories"] + fz["alsoCategories"])),
         "primaryCategory": final_cat, "department": dept, "ward": ward,
-        "location": point, "placeName": ward or "Outside covered wards", "reportIds": [rid],
+        "location": point, "placeName": gi["placeName"], "nearestPoi": gi["nearestPoi"], "reportIds": [rid],
         "evidenceReports": [{"reportId": rid, "userId": user["id"], "photoUrl": shown_url, "text": text, "timestamp": now}],
-        "otherReportsCount": 0, "status": "NEW",
+        "otherReportsCount": 0, "status": gi["status"],
         "priority": {"S": None, "R": None, "C": None, "total": None, "level": "UNRANKED", "safetyRule": None,
                      "breakdown": [], "reason": "Priority is not calculated yet (priority engine arrives in a later phase)"},
         "possibleDuplicateOf": dup["id"] if dup_kind == "possible" else None, "flaggedForReview": False, "hiddenFromFeed": False, "reviewDecision": None,
@@ -502,12 +521,12 @@ async def create_report(
         "evidenceStatus": ev_status, "evidenceFlags": flags, "evidenceReason": ev_reason,
         "locationConfidence": loc_conf, "aiResult": ai, "aiWhy": ai_why, "severityReason": ai_why,
         "duplicateReason": duplicate_reason,
-        "routingReason": f"{final_cat} → {dept} (simple category mapping; full routing arrives in a later phase)",
+        "routingReason": gi["routingReason"],
         "wardReason": ward_reason, "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"],
         "fusionCode": fz["code"], "textResult": text_res, "captureSource": captureSource, "photoLabel": None, "mediaUrl": shown_url, "text": text,
         "createdAt": now, "updatedAt": now,
     }
-    place = ward or "outside covered wards"
+    place = gi["placeName"] if gi["nearestPoi"] else (ward or "outside covered wards")
     notif = {
         "id": str(uuid.uuid4()), "userId": user["id"], "ticketId": tid, "kind": "report_registered", "channel": "in_app",
         "payload": {"reportId": rid, "ticketId": tid, "place": place, "category": cat_label,
@@ -538,10 +557,11 @@ async def create_report(
         "actor": user["id"], "role": "citizen", "action": "report_merged_into_ticket" if merged else "ticket_created", "ticketId": tid,
         "oldValue": None, "newValue": {"status": "NEW", "reportId": rid}, "reason": duplicate_reason, "ts": now})
     return {
-        "trackingId": rid, "ticketId": tid, "status": dup["status"] if merged else "NEW", "citizenStatus": CITIZEN_STATUS["NEW"],
+        "trackingId": rid, "ticketId": tid, "status": dup["status"] if merged else gi["status"], "citizenStatus": CITIZEN_STATUS["NEW"],
         "merged": merged, "duplicateReason": duplicate_reason, "reportCount": report_count,
         "possibleDuplicateOf": dup["id"] if dup_kind == "possible" else None,
-        "ward": ward, "wardReason": ward_reason, "category": final_cat, "categoryLabel": cat_label,
+        "ward": ward, "wardReason": ward_reason, "nearestPoi": gi["nearestPoi"], "routingReason": gi["routingReason"],
+        "placeNameFull": gi["placeName"], "category": final_cat, "categoryLabel": cat_label,
         "citizenCategory": category, "fusionReason": fusion_reason, "fusionConsistency": fz["consistency"],
         "reviewRequired": fz["reviewRequired"], "evidenceStatus": ev_status, "captureSource": captureSource,
         "placeName": place_name, "locationSource": locationSource, "locationAccuracyM": accuracy,

@@ -24,6 +24,7 @@ export const STATUS_LABELS = {
   INCONCLUSIVE: "Inconclusive",
   CLOSED_INVALID: "Closed – invalid",
   MERGED: "Merged into another ticket",
+  OUTSIDE_JURISDICTION: "Outside jurisdiction – manual selection",
 };
 
 export const statusClass = (s) => {
@@ -44,7 +45,7 @@ export const CATEGORY_LABELS = {
 };
 
 export const TAB_DEFS = [
-  { key: "new", label: "New / Unassigned", statuses: ["NEW", "NEEDS_EVIDENCE", "CONFIRMED"], blurb: "Fresh tickets waiting for an admin to confirm and assign a worker." },
+  { key: "new", label: "New / Unassigned", statuses: ["NEW", "NEEDS_EVIDENCE", "CONFIRMED", "OUTSIDE_JURISDICTION"], blurb: "Fresh tickets waiting for an admin to confirm and assign a worker." },
   { key: "in-progress", label: "In Progress", statuses: ["IN_PROGRESS"], blurb: "Tickets a worker is currently fixing." },
   { key: "pending-closure", label: "Pending Closure Approval", statuses: ["PENDING_CLOSURE_APPROVAL"], blurb: "Workers' closure photos waiting for admin approval." },
   { key: "escalated", label: "Escalated", statuses: ["DISPUTED", "REJECTED", "INCONCLUSIVE"], blurb: "Closures the community disputed or could not settle." },
@@ -70,6 +71,7 @@ export const FRIENDLY_STATUS = {
   INCONCLUSIVE: "Could not be settled",
   CLOSED_INVALID: "Closed, not a valid report",
   MERGED: "Merged with a similar report",
+  OUTSIDE_JURISDICTION: "Outside our wards, waiting for manual selection",
 };
 
 export const FLAG_TEXT = {

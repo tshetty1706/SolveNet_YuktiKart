@@ -153,6 +153,15 @@ function Body({ mode, st }) {
         <MiniMap lat={t.lat} lng={t.lng} accuracy={source === "pin" ? 0 : acc} />
       </Section>
 
+      <Section title="Where it goes" testid="detail-routing">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-sm text-slate-800">
+          <p data-testid="detail-ward"><span className="font-semibold">Ward:</span> {t.ward || "Outside our wards (manual selection)"}</p>
+          <p data-testid="detail-nearest-place"><span className="font-semibold">Nearest place:</span> {t.nearestPoi ? `${t.nearestPoi.name} (${t.nearestPoi.type}, about ${t.nearestPoi.distanceM} m away)` : "No school, hospital, station or market within 100 m"}</p>
+          <p data-testid="detail-department"><span className="font-semibold">Department:</span> {t.department}</p>
+          <p data-testid="detail-routing-reason" className="mt-2 text-xs text-slate-600">{t.routingReason} {t.wardReason}</p>
+        </div>
+      </Section>
+
       <Section title="Why this is shown this way" testid="detail-why">
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-sm text-slate-800">
           <p data-testid="detail-fusion-reason">{t.fusionReason}</p>

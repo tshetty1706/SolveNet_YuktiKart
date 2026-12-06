@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import bcrypt
 
 import config
+import routing_text
 from geo import CENTRE, haversine_m, offset, point, rect_polygon
 
 log = logging.getLogger(__name__)
@@ -131,6 +132,8 @@ def ward_of(lat, lng):
 def nearest_poi(lat, lng):
     best = None
     for name, typ, (plat, plng) in POIS:
+        if typ not in routing_text.POI_TYPES:
+            continue
         d = haversine_m(lat, lng, plat, plng)
         if best is None or d < best[2]:
             best = (name, typ, d)
@@ -220,7 +223,8 @@ def build_docs():
         R, R_why = proximity_R(lat, lng)
         pr = build_priority(t, R, R_why)
         poi = nearest_poi(lat, lng)
-        place = f"Near {poi[0]}, {ward}" if poi[2] <= 100 else f"{ward}"
+        npoi = {"name": poi[0], "type": poi[1], "distanceM": round(poi[2])} if poi and poi[2] <= 100 else None
+        place = routing_text.place_name(npoi, ward)
         rep_idx = t.get("rep", idx % 8) if "rep" in t else idx % 8
         reporter = users[rep_idx]
         tid, rid = f"INC-{t['n']}", f"SLV-{10000 + t['n'] - 1000}"
@@ -273,7 +277,8 @@ def build_docs():
             "voteSummary": {"confirms": t["conf"], "fakes": t["fake"]},
             "evidenceStatus": ev_status, "aiResult": ai, "aiWhy": why,
             "severityReason": reasons[0], "duplicateReason": "No open same-category ticket within 30 m",
-            "routingReason": f"{t['cat']} routes to {dept}", "wardReason": f"Inside {ward} polygon (simplified demo geometry)",
+            "routingReason": routing_text.routing_reason(t["cat"], dept, ward), "wardReason": routing_text.ward_reason(ward),
+            "nearestPoi": npoi,
             "fusionReason": fusion, "photoLabel": photo_label, "mediaUrl": photo_url, "text": t["text"],
             "createdAt": created, "updatedAt": now - timedelta(hours=max(1, t["hrs"] // 3)), "demo": True,
         }

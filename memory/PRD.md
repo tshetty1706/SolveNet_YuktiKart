@@ -59,3 +59,9 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Shared `components/tickets/TicketDetail.jsx` (modal on desktop / full-screen sheet on mobile) used by citizen My reports, Track my issue (/citizen/track) and admin cards; read-only `GET /api/tracking/{reportId}` added for the citizen view
 - Compact admin cards with expandable Details (AI/evidence/duplicates/Merge/Split); friendly labels; Inter font + new design tokens (#1D4ED8/#1E3A8A, #F8FAFC, P3 #CA8A04); bottom tab bars for citizen and worker; skeletons/empty/error states
 - Real seed photos in /app/seed_images served at /api/seed-images; seeded tickets labelled "Seeded demo values" (MOCK AI badge only when models are missing); landing wording + footer updated
+
+## Phase 6 – GIS ward, nearest place, routing (2026-12)
+- `backend/routing.py` + `routing_text.py`: $geoIntersects ward lookup, $near nearest school/hospital/station/market ≤100 m, category→department routing with plain-language wardReason/routingReason; no ward → status OUTSIDE_JURISDICTION (visible to admin_all only via exact ward/department scope filter); placeName "Near {place}, {ward}"
+- Admin `POST /api/tickets/{id}/keep-separate` (reason + audit log) clears possibleDuplicateOf; Keep separate button on cards
+- Ticket cards + detail view show ward, nearest place, department, routing reason; Simulate-location presets: one inside each ward, near Holy Cross School, near Kalyan Nursing Hospital, outside
+- "External agency" exists as a department option constant only (no transfer action yet)
