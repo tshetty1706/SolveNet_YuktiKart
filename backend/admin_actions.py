@@ -1,7 +1,6 @@
 """Admin actions on tickets (brief 7.10) and the append-only audit log."""
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, File, Form, HTTPException, Query, UploadFile
@@ -75,7 +74,7 @@ def need_reason(text: str, minimum: int) -> str:
     return r
 
 
-def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path):
+def register(api, db, require_role, scope_filter, ticket_out):
     async def load(ticket_id: str, admin: dict, action: str) -> dict:
         tk = await db.tickets.find_one({"id": ticket_id, **scope_filter(admin)}, {"_id": 0})
         if not tk:
@@ -257,7 +256,7 @@ def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path)
         shown = None
         if data:
             img = report_service.decode_image(data)
-            _, shown = report_service.save_media(uploads_dir, data, img)
+            _, shown = report_service.save_media(data, img)
         now = datetime.now(timezone.utc)
         n = sum(1 for e in tk.get("evidenceReports", []) if e.get("extra")) + 1
         entry = {"reportId": f"{r['id']}-E{n}", "userId": user["id"], "photoUrl": shown, "text": text, "timestamp": now, "extra": True}

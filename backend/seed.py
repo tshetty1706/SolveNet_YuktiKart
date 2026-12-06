@@ -297,16 +297,13 @@ def build_docs():
 WIPE_ALL = ("tickets", "reports", "votes", "closures", "notifications", "audit_log", "mapping_errors", "auth_attempts", "workers")
 
 
-async def reset_clean(db, uploads_dir: Path, actor="system"):
+async def reset_clean(db, actor="system"):
     """Delete everything created after the seed (incl. media and later accounts), then restore the seed exactly."""
     seed_ids = [u["id"] for u in build_docs()["users"]]
     removed = {"users": (await db.users.delete_many({"id": {"$nin": seed_ids}})).deleted_count}
     for coll in WIPE_ALL:
         removed[coll] = (await db[coll].delete_many({})).deleted_count
-    files = [f for f in uploads_dir.iterdir() if f.is_file()]
-    for f in files:
-        f.unlink(missing_ok=True)
-    removed["mediaFiles"] = len(files)
+    removed["mediaFiles"] = (await db.media.delete_many({})).deleted_count
     await db.counters.update_one({"_id": "ticket"}, {"$set": {"seq": COUNTER_START["ticket"]}}, upsert=True)
     await db.counters.update_one({"_id": "report"}, {"$set": {"seq": COUNTER_START["report"]}}, upsert=True)
     restored = await seed_all(db, actor=actor)

@@ -104,3 +104,8 @@ Citizen (reports/verifies), Admin (department+ward scope or all), Field worker, 
 - Lightweight i18n (`lib/i18n.jsx`, `locales/en|hi|mr.js`, hi/mr machine-translated, flagged for review). Language switcher on landing, login, register, About and the citizen header; choice saved in localStorage. Admin and worker screens stay English.
 - Plain wording across citizen screens; 4-step report progress (Photo, Location, Details, Send); next-steps box + "Track my report" after sending; friendly empty states; 16px+ body text.
 - Demo banner slimmer and dismissible (per session). Landing simplified. Admin jargon words replaced (Needs a decision, Problem areas). No logic/route changes.
+
+## Deployment fixes (2026-12)
+- requirements.txt: no local tags; `--extra-index-url https://download.pytorch.org/whl/cpu` so pip picks CPU torch/torchvision (PyPI aarch64 torch is the 480 MB CUDA build); opencv-python removed (headless only). All 145 pins verified for manylinux aarch64 / cp311.
+- Photos: `media_store.py` (Cloudinary if CLOUDINARY_URL or CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET set, else MongoDB `media` collection, served at /api/media/{name}). No local disk.
+- ai_models: YOLO_CONFIG_DIR=/tmp, model path falls back to <repo>/models, lazy ultralytics import, startup survives model failure; /api/ai/model-info reports real status + media_storage.

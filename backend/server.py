@@ -9,7 +9,7 @@ from typing import Optional
 from dotenv import load_dotenv
 import uuid
 
-from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.staticfiles import StaticFiles
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
@@ -98,14 +98,13 @@ async def ensure_indexes() -> None:
                 logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
 
 
-UPLOADS_DIR = ROOT_DIR / "uploads"
-UPLOADS_DIR.mkdir(exist_ok=True)
-
-
 async def initial_seed() -> None:
     await ensure_indexes()
     await report_service.ensure_counters(db)
-    await asyncio.to_thread(ai_models.load_all)
+    try:
+        await asyncio.to_thread(ai_models.load_all)
+    except Exception:
+        logger.exception("AI model loading failed, continuing with MOCK AI")
     if await db.tickets.count_documents({}, limit=1) == 0:
         await seed.seed_all(db)
     async for t in db.tickets.find({"priority.level": "UNRANKED"}, {"_id": 0}):
@@ -462,7 +461,7 @@ async def create_report(
     data = await photo.read()
     a = report_service.analyze(data)
     reuse_id, reuse_d = await report_service.find_reuse(db, a["sha256"], a["pHash"])
-    orig_url, shown_url = report_service.save_media(UPLOADS_DIR, data, a["img"])
+    orig_url, shown_url = report_service.save_media(data, a["img"])
 
     flags, reasons = [], []
     if a["lowQuality"]:
@@ -636,7 +635,7 @@ async def mark_notification_read(notification_id: str, user: dict = Depends(curr
 @api.post("/ai/detect")
 async def ai_detect(file: Optional[UploadFile] = File(None), user: dict = Depends(current_user)):
     data = await file.read() if file else b"no-image"
-    return await asyncio.to_thread(ai_models.detect, data, UPLOADS_DIR)
+    return await asyncio.to_thread(ai_models.detect, data, True)
 
 
 @api.post("/ai/route")
@@ -654,17 +653,24 @@ async def ai_model_info(user: dict = Depends(current_user)):
 async def demo_reset(admin: dict = Depends(require_role("admin"))):
     if not config.DEMO_MODE:
         raise HTTPException(403, "Demo mode is off.")
-    summary = await seed.reset_clean(db, UPLOADS_DIR, actor=admin["id"])
+    summary = await seed.reset_clean(db, actor=admin["id"])
     return {"ok": True, "restored": summary}
 
 
-admin_actions.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
+admin_actions.register(api, db, require_role, scope_filter, ticket_out)
 neighbours.register(api, db, require_role, scope_filter, ticket_out, admin_actions.audit)
-closure.register(api, db, require_role, scope_filter, ticket_out, UPLOADS_DIR)
+closure.register(api, db, require_role, scope_filter, ticket_out)
 finalize.register(api, db, require_role, scope_filter, ticket_out)
 analytics.register(api, db, require_role, scope_filter)
 app.include_router(api)
-app.mount("/api/media", StaticFiles(directory=UPLOADS_DIR), name="media")
+
+
+@app.get("/api/media/{name}")
+async def get_media(name: str):
+    doc = await db.media.find_one({"_id": name})
+    if not doc:
+        raise HTTPException(404, "Photo not found.")
+    return Response(bytes(doc["data"]), media_type=doc.get("contentType", "image/jpeg"), headers={"Cache-Control": "public, max-age=31536000, immutable"})
 app.mount("/api/seed-images", StaticFiles(directory=Path(__file__).resolve().parent.parent / "seed_images"), name="seed-images")
 app.add_middleware(
     CORSMiddleware, allow_credentials=True,

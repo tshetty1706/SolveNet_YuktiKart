@@ -2,7 +2,6 @@
 import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, File, Form, HTTPException, UploadFile
@@ -61,7 +60,7 @@ def closure_out(c: Optional[dict], tk: dict) -> Optional[dict]:
     return out
 
 
-def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path):
+def register(api, db, require_role, scope_filter, ticket_out):
     worker_only = require_role("worker")
     admin_only = require_role("admin")
 
@@ -131,7 +130,7 @@ def register(api, db, require_role, scope_filter, ticket_out, uploads_dir: Path)
             raise HTTPException(422, "You must be at the issue site to submit closure.")
         data = await photo.read()
         a = report_service.analyze(data)
-        orig_url, shown_url = report_service.save_media(uploads_dir, data, a["img"])
+        orig_url, shown_url = report_service.save_media(data, a["img"])
         check = await asyncio.to_thread(auto_check, tk["primaryCategory"], data, a["blurScore"])
         check["gpsDistanceM"] = round(dist, 1)
         now = datetime.now(timezone.utc)

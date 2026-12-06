@@ -2,13 +2,13 @@
 import hashlib
 import io
 import uuid
-from pathlib import Path
 
 import numpy as np
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
 import config
+import media_store
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 PHASH_REUSE_HAMMING = 3
@@ -67,7 +67,7 @@ async def find_reuse(db, sha256: str, phash: str):
     hit = await db.reports.find_one({"mediaHash": sha256}, {"_id": 0, "id": 1})
     if hit:
         return hit["id"], 0
-    cursor = db.reports.find({"pHash": {"$ne": None}}, {"_id": 0, "id": 1, "pHash": 1})
+    cursor = db.reports.find({"pHash": {"$ne": None}}, {"_id": 0, "id": 1, "pHash": 1}).sort("createdAt", -1).limit(2000)
     async for r in cursor:
         d = hamming(phash, r["pHash"])
         if d <= PHASH_REUSE_HAMMING:
@@ -75,15 +75,14 @@ async def find_reuse(db, sha256: str, phash: str):
     return None, None
 
 
-def save_media(uploads_dir: Path, data: bytes, img: Image.Image) -> tuple[str, str]:
+def save_media(data: bytes, img: Image.Image) -> tuple[str, str]:
     key = uuid.uuid4().hex
-    orig = f"{key}_orig.jpg"
-    disp = f"{key}.jpg"
-    (uploads_dir / orig).write_bytes(data)  # original kept untouched
     shown = img.copy()
     shown.thumbnail((960, 960))
-    shown.save(uploads_dir / disp, "JPEG", quality=80, optimize=True)
-    return f"/api/media/{orig}", f"/api/media/{disp}"
+    buf = io.BytesIO()
+    shown.save(buf, "JPEG", quality=80, optimize=True)
+    orig_url = media_store.put(f"{key}_orig.jpg", data)  # original kept untouched
+    return orig_url, media_store.put(f"{key}.jpg", buf.getvalue())
 
 
 async def next_seq(db, name: str) -> int:
