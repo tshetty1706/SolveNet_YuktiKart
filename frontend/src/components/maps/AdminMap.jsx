@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
-import "leaflet.heat";
+import { HeatLayer } from "leaflet.heat";
 import { corridors, heatPoints, isOpenTicket } from "@/lib/mapAnalytics";
 import { PRIORITY, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/civic";
 
@@ -48,7 +48,7 @@ export default function AdminMap({ tickets, mode = "markers" }) {
     if (!layer || !map) return;
     layer.clearLayers();
     if (mode === "heatmap") {
-      L.heatLayer(heatPoints(tickets), { radius: 30, blur: 22, max: 1, minOpacity: 0.35, gradient: { 0.2: "#16a34a", 0.5: "#eab308", 1: "#dc2626" } }).addTo(layer);
+      new HeatLayer(heatPoints(tickets), { radius: 30, blur: 22, max: 1, minOpacity: 0.35, gradient: { 0.2: "#16a34a", 0.5: "#eab308", 1: "#dc2626" } }).addTo(layer);
     }
     if (mode === "corridors") {
       corridors(tickets).forEach((z) => {

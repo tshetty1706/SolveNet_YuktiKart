@@ -2,13 +2,18 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle } from "lucide-react";
 import { api } from "@/lib/api";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cardCls } from "@/components/common/ui-bits";
 import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/civic";
 
 const COLORS = ["#1D4ED8", "#0F766E", "#B45309", "#7C3AED", "#BE123C", "#475569"];
 
-function Chart({ title, testid, data, label, horizontal }) {
+function Chart(props) {
+  return <ErrorBoundary name={`${props.title} chart`}><ChartBody {...props} /></ErrorBoundary>;
+}
+
+function ChartBody({ title, testid, data, label, horizontal }) {
   const rows = data.map((d) => ({ ...d, name: label?.[d.name] || d.name }));
   return (
     <section data-testid={testid} className={`${cardCls} p-4`}>
@@ -60,7 +65,7 @@ export default function InsightsPage() {
         <Chart title="Tickets by status" testid="chart-status" data={d.byStatus} label={STATUS_LABELS} horizontal />
         <Chart title="Open workload per department" testid="chart-workload-department" data={d.workloadByDepartment} horizontal />
         <Chart title="Open workload per worker" testid="chart-workload-worker" data={d.workloadByWorker} horizontal />
-        <section data-testid="chart-closure" className={`${cardCls} p-4`}>
+        <ErrorBoundary name="closure chart"><section data-testid="chart-closure" className={`${cardCls} p-4`}>
           <h2 className="mb-2 text-base font-bold text-slate-900">Closed-Verified vs Closed-Unverified</h2>
           {!hasClosure ? <p className="text-sm text-slate-600">No closed tickets yet.</p> : (
             <ResponsiveContainer width="100%" height={240}>
@@ -68,7 +73,7 @@ export default function InsightsPage() {
             </ResponsiveContainer>
           )}
           <p className="mt-1 text-xs text-slate-600" data-testid="closure-legend">Verified: closed, neighbours or admin confirmed. Unverified: reporter only, or inconclusive.</p>
-        </section>
+        </section></ErrorBoundary>
         <section data-testid="mapping-errors" className={`${cardCls} p-4 lg:col-span-2`}>
           <h2 className="mb-2 text-base font-bold text-slate-900">Mapping errors</h2>
           {d.mappingErrors.length === 0 ? <p className="text-sm text-slate-600">No routing mismatches recorded.</p> : (

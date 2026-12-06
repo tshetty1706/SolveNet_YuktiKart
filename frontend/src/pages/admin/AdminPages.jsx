@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Inbox } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
 import { AdminActions, CLOSURE_ACTIONS, DEMO_ACTIONS, ESCALATED_ACTIONS, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
@@ -278,7 +279,7 @@ export function AdminMapPage() {
         ))}
       </div>
       {mode !== "markers" && <p data-testid="map-mode-note" className="mb-3 text-sm text-slate-600">{mode === "heatmap" ? "One point per open ticket, weighted by priority score. Merged, closed and possible-duplicate tickets are left out." : "Red zones: 3 or more open tickets of the same kind within 250 m of each other."}</p>}
-      <AdminMap tickets={items} mode={mode} />
+      <ErrorBoundary key={mode} name={`${mode} map view`}><AdminMap tickets={items} mode={mode} /></ErrorBoundary>
     </div>
   );
 }
