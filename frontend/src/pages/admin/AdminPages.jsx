@@ -24,6 +24,11 @@ export const useTickets = (version) => {
   return data;
 };
 
+const lastReportAt = (t) => {
+  const stamps = (t.reports || []).map((r) => r.timestamp).filter(Boolean);
+  return new Date(t.reportCount > 1 && stamps.length ? stamps[stamps.length - 1] : t.createdAt);
+};
+
 function TicketCard({ t, onOpen }) {
   const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const open = () => onOpen(t.id);
@@ -51,6 +56,7 @@ function TicketCard({ t, onOpen }) {
             <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.ward || "Outside wards"}</span></p>
             <p data-testid={`ticket-place-${t.id}`} className="truncate text-xs text-slate-600">{t.placeName} · {t.department}</p>
             <p className="text-xs text-slate-500">{formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</p>
+            {t.reportCount > 1 && <p data-testid={`ticket-new-report-${t.id}`} className="text-xs font-semibold text-[#066932]">New report added {formatDistanceToNow(lastReportAt(t), { addSuffix: true })}</p>}
             <p data-testid={`ticket-summary-${t.id}`} className="mt-0.5 line-clamp-2 text-sm text-slate-700">{t.text || "No description."}</p>
             <span className="mt-1.5 inline-block"><StatusChip status={t.status} /></span>
           </div>
@@ -89,8 +95,11 @@ export function AdminTabPage() {
   const items = data?.items || [];
   const q = flt.q.trim().toLowerCase();
   const matches = (t) => !q || [t.id, t.placeName, t.ward, t.text, t.department, CATEGORY_LABELS[t.primaryCategory]].some((v) => (v || "").toLowerCase().includes(q));
-  const list = items.filter((t) => inTab(def, t) && matches(t)
-    && (!flt.ward || t.ward === flt.ward) && (!flt.priority || t.priority.level === flt.priority) && (!flt.category || t.primaryCategory === flt.category));
+  const inFilters = (t) => matches(t) && (!flt.ward || t.ward === flt.ward) && (!flt.priority || t.priority.level === flt.priority) && (!flt.category || t.primaryCategory === flt.category);
+  const inThisTab = items.filter((t) => inTab(def, t));
+  const list = inThisTab.filter(inFilters);
+  if (def.key === "new") list.sort((a, b) => lastReportAt(b) - lastReportAt(a));
+  const hidden = inThisTab.length - list.length;
   const count = (d) => items.filter((t) => inTab(d, t)).length;
   const wards = [...new Set(items.map((t) => t.ward).filter(Boolean))].sort();
   const sc = user.adminScope;
@@ -151,6 +160,12 @@ export function AdminTabPage() {
             className={`${selCls} pl-9 font-normal placeholder:text-slate-500 focus:border-[#07833F] focus:outline-none`} />
         </label>
       </div>
+      {hidden > 0 && (
+        <p data-testid="admin-filters-hint" className="mb-3 rounded-xl bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900">
+          {hidden} {hidden === 1 ? "ticket is" : "tickets are"} hidden by your filters.{" "}
+          <button type="button" data-testid="admin-clear-filters" onClick={() => setFlt(EMPTY_FILTERS)} className="underline">Clear filters</button>
+        </p>
+      )}
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
       <ul className="space-y-3" data-testid={`admin-tab-list-${def.key}`}>

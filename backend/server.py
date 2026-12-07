@@ -242,7 +242,7 @@ async def notifications(user: dict = Depends(current_user)):
 
 @api.get("/tickets")
 async def list_tickets(admin: dict = Depends(require_role("admin"))):
-    docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).to_list(500)
+    docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).sort("createdAt", -1).to_list(500)
     docs.sort(key=lambda t: (t["priority"]["level"] == "P1", t["priority"]["total"] if t["priority"]["total"] is not None else -1, t["createdAt"]), reverse=True)
     cids = [t["closureId"] for t in docs if t.get("closureId")]
     cls = {c["id"]: c async for c in db.closures.find({"id": {"$in": cids}}, {"_id": 0})}
