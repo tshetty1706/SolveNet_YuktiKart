@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useOutletContext, useParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, Inbox } from "lucide-react";
+import { Link, NavLink, useOutletContext, useParams } from "react-router-dom";
+import { ChevronDown, ChevronUp, ClipboardList, Clock3, Flag, Inbox, RefreshCw, Search, ShieldCheck, Wrench } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { format, formatDistanceToNow } from "date-fns";
 import { api, mediaSrc } from "@/lib/api";
 import AdminMap from "@/components/maps/AdminMap";
@@ -8,8 +9,7 @@ import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { TicketActions } from "@/components/admin/TicketActions";
 import { AdminActions, CLOSURE_ACTIONS, DEMO_ACTIONS, ESCALATED_ACTIONS, REVIEW_ACTIONS } from "@/components/admin/AdminActions";
-import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
-import { AiWhy, MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
+import { MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { PhotoPlaceholder } from "@/components/common/Placeholders";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cardCls } from "@/components/common/ui-bits";
@@ -157,7 +157,6 @@ function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab, esca
       {closureTab && t.closure && t.status === "PENDING_CLOSURE_APPROVAL" && <ClosurePanel t={t} onChanged={onChanged} />}
       {closureTab && t.status === "PENDING_VERIFICATION" && <VerifyPanel t={t} onChanged={onChanged} />}
       {escalatedTab && <EscalatedPanel t={t} onChanged={onChanged} />}
-      <div className="border-t border-[#E2E8F0] px-3 py-1"><PriorityBreakdown ticket={t} /></div>
       <div className="border-t border-[#E2E8F0] px-3">
         <button type="button" data-testid={`ticket-details-toggle-${t.id}`} onClick={() => setMore((m) => !m)}
           className="flex h-12 w-full items-center justify-between text-sm font-semibold text-[#1D4ED8]">
@@ -166,7 +165,6 @@ function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab, esca
         </button>
         {more && (
           <div data-testid={`ticket-details-${t.id}`} className="space-y-2 pb-3">
-            <AiWhy text={t.aiWhy} mock={t.mock} seeded={t.seeded} />
             <div data-testid={`ticket-routing-${t.id}`} className="rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
               <p className="mb-0.5 font-semibold text-slate-600">Where it goes</p>
               <p>Ward: {t.ward || "None (outside jurisdiction)"}. {t.wardReason}</p>
@@ -202,35 +200,91 @@ function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab, esca
   );
 }
 
+const TILES = [
+  { key: "new", label: "New / Unassigned", icon: ClipboardList, cls: "bg-[#E7F7EA]", ring: "border-[#07833F]", ic: "text-[#07833F]" },
+  { key: "in-progress", label: "In Progress", icon: Wrench, cls: "bg-blue-50", ring: "border-blue-500", ic: "text-blue-700" },
+  { key: "pending-closure", label: "Pending Closure", icon: Clock3, cls: "bg-amber-50", ring: "border-amber-500", ic: "text-amber-700" },
+  { key: "escalated", label: "Needs a Decision", icon: Flag, cls: "bg-purple-50", ring: "border-purple-500", ic: "text-purple-700" },
+];
+
 export function AdminTabPage() {
   const { tab } = useParams();
   const { version } = useOutletContext();
+  const { user } = useAuth();
   const [bump, setBump] = useState(0);
   const [openId, setOpenId] = useState(null);
   const data = useTickets(`${version}-${bump}`);
   const def = TAB_DEFS.find((t) => t.key === tab) || TAB_DEFS[0];
-  const [flt, setFlt] = useState({ ward: "", priority: "", category: "" });
-  const list = (data?.items || []).filter((t) => inTab(def, t)
+  const [flt, setFlt] = useState({ ward: "", priority: "", category: "", q: "" });
+  useEffect(() => {
+    const id = setInterval(() => { if (!document.hidden) setBump((b) => b + 1); }, 15000);
+    return () => clearInterval(id);
+  }, []);
+  const items = data?.items || [];
+  const q = flt.q.trim().toLowerCase();
+  const matches = (t) => !q || [t.id, t.placeName, t.ward, t.text, t.department, CATEGORY_LABELS[t.primaryCategory]].some((v) => (v || "").toLowerCase().includes(q));
+  const list = items.filter((t) => inTab(def, t) && matches(t)
     && (!flt.ward || t.ward === flt.ward) && (!flt.priority || t.priority.level === flt.priority) && (!flt.category || t.primaryCategory === flt.category));
-  const wards = [...new Set((data?.items || []).map((t) => t.ward).filter(Boolean))].sort();
-  const candidatesFor = (t) => (data?.items || []).filter((c) => c.id !== t.id && !c.status.startsWith("VERIFIED") && c.status !== "CLOSED_INVALID");
+  const count = (d) => items.filter((t) => inTab(d, t)).length;
+  const wards = [...new Set(items.map((t) => t.ward).filter(Boolean))].sort();
+  const candidatesFor = (t) => items.filter((c) => c.id !== t.id && !c.status.startsWith("VERIFIED") && c.status !== "CLOSED_INVALID");
+  const sc = user.adminScope;
+  const dept = sc === "all" ? "All Departments" : `${sc.department} Department`;
+  const pill = (on) => `inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border px-4 text-sm font-semibold whitespace-nowrap transition-colors ${on ? "border-[#07833F] bg-[#07833F] text-white" : "border-slate-200 bg-white text-[#0F172A] hover:bg-[#E7F7EA]"}`;
   return (
     <div>
-      <div className="mb-2 flex items-baseline gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">{def.label}</h1>
-        <span data-testid={`admin-tab-count-${def.key}`} className="rounded-full bg-[#1D4ED8] px-3 py-0.5 text-sm font-bold text-white">{data ? list.length : "…"}</span>
+      <section data-testid="admin-banner" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="relative z-10 flex items-center gap-4 p-5 sm:p-6 md:max-w-[62%]">
+          <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#07833F] text-white sm:grid"><ShieldCheck className="h-7 w-7" /></span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2"><h1 data-testid="admin-banner-title" className="text-2xl font-extrabold text-[#0F172A]">{dept}</h1><span className="rounded-full bg-[#E7F7EA] px-2.5 py-0.5 text-xs font-bold text-[#066932]">Operations Role</span></div>
+            <p className="mt-1 text-sm text-[#475569]">Manage and resolve civic issue reports for your department.</p>
+          </div>
+        </div>
+        <img src="/images/admin-banner.jpg" alt="" aria-hidden="true" className="absolute inset-y-0 right-0 hidden h-full w-[42%] object-cover md:block [-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_30%)] [mask-image:linear-gradient(to_right,transparent_0%,black_30%)]" />
+      </section>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="admin-tiles">
+        {TILES.map(({ key, label, icon: Icon, cls, ring, ic }) => (
+          <Link key={key} to={`/admin/${key}`} data-testid={`admin-tile-${key}`} className={`flex items-center gap-3 rounded-2xl border-2 p-4 transition-colors ${cls} ${def.key === key ? ring : "border-transparent"}`}>
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white ${ic}`}><Icon className="h-5 w-5" /></span>
+            <span className="min-w-0"><span data-testid={`admin-tile-count-${key}`} className="block text-2xl font-extrabold leading-none text-[#0F172A]">{data ? count(TAB_DEFS.find((d) => d.key === key)) : "–"}</span><span className="mt-1 block text-xs font-semibold text-[#475569]">{label}</span></span>
+          </Link>
+        ))}
       </div>
-      <p className="mb-3 text-slate-600">{def.blurb}</p>
-      <div data-testid="admin-filters" className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+
+      <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" data-testid="admin-dash-tabs">
+        {TAB_DEFS.map((d) => (
+          <NavLink key={d.key} to={`/admin/${d.key}`} data-testid={`admin-tab-${d.key}`} className={({ isActive }) => pill(isActive)}>
+            {d.label} <span data-testid={`admin-tab-pill-count-${d.key}`} className="rounded-full bg-black/10 px-2 py-0.5 text-xs">{data ? count(d) : "…"}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="mt-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3"><h2 className="text-2xl font-extrabold text-[#0F172A]">{def.label} Tickets</h2>
+            <span data-testid={`admin-tab-count-${def.key}`} className="rounded-full bg-[#07833F] px-3 py-0.5 text-sm font-bold text-white">{data ? list.length : "…"}</span></div>
+          <p className="mt-1 text-sm text-[#475569]">{def.blurb}</p>
+        </div>
+        <button type="button" data-testid="admin-refresh-button" onClick={() => setBump((b) => b + 1)} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border-2 border-[#07833F] bg-white px-4 text-sm font-bold text-[#07833F] hover:bg-[#E7F7EA]"><RefreshCw className="h-4 w-4" /> Refresh</button>
+      </div>
+
+      <div data-testid="admin-filters" className="mb-4 mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <select data-testid="filter-ward" aria-label="Filter by ward" value={flt.ward} onChange={(e) => setFlt({ ...flt, ward: e.target.value })} className={selCls}>
-          <option value="">All wards</option>{wards.map((w) => <option key={w} value={w}>{w}</option>)}
+          <option value="">All Wards</option>{wards.map((w) => <option key={w} value={w}>{w}</option>)}
         </select>
         <select data-testid="filter-priority" aria-label="Filter by priority" value={flt.priority} onChange={(e) => setFlt({ ...flt, priority: e.target.value })} className={selCls}>
-          <option value="">All priorities</option>{["P1", "P2", "P3", "P4"].map((p) => <option key={p} value={p}>{PRIORITY[p].label}</option>)}
+          <option value="">All Priorities</option>{["P1", "P2", "P3", "P4"].map((p) => <option key={p} value={p}>{PRIORITY[p].label}</option>)}
         </select>
         <select data-testid="filter-category" aria-label="Filter by category" value={flt.category} onChange={(e) => setFlt({ ...flt, category: e.target.value })} className={selCls}>
-          <option value="">All categories</option>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="">All Categories</option>{Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        <label className="relative block">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input data-testid="filter-search" aria-label="Search tickets" value={flt.q} onChange={(e) => setFlt({ ...flt, q: e.target.value })} placeholder="Search by ID, location or keyword"
+            className={`${selCls} pl-9 font-normal placeholder:text-slate-500 focus:border-[#07833F] focus:outline-none`} />
+        </label>
       </div>
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}

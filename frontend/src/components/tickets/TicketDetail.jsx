@@ -3,14 +3,13 @@ import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
 import { Bell, Check, Users } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
-import { CATEGORY_LABELS, SOURCE_NAMES, flagText } from "@/lib/civic";
+import { CATEGORY_LABELS, SOURCE_NAMES } from "@/lib/civic";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MockAiBadge, PriorityBadge, SeededBadge, StatusChip } from "@/components/common/Badges";
 import { MiniMap } from "@/components/report/LocationCheckCard";
 import CameraCapture from "@/components/report/CameraCapture";
 import { useConfig } from "@/lib/useConfig";
-import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { VoteButtons } from "@/components/feed/VoteButtons";
 import { AdminBody } from "@/components/tickets/AdminBody";
 import { CopyId, Gallery, Timeline } from "@/components/tickets/ticketParts";
@@ -60,7 +59,6 @@ function Body({ mode, st, onChanged }) {
   const { ticket: t, report: r, notifications = [] } = st;
   const trackingId = mode === "citizen" ? r?.id || t.reportIds[0] : t.id;
   const feed = mode === "feed";
-  const flags = [...new Set([...(t.evidenceFlags || []), ...(t.evidenceStatus === "REVIEW_REQUIRED" ? ["REVIEW_REQUIRED"] : [])])];
   const others = t.reportCount - 1;
   const acc = r?.locationAccuracyM;
   const place = r?.placeName || t.placeName;
@@ -83,10 +81,6 @@ function Body({ mode, st, onChanged }) {
       </div>
 
       <div className="mt-4"><Gallery ticket={t} /></div>
-
-      <Section title="Priority" testid="detail-priority">
-        <PriorityBreakdown ticket={t} defaultOpen />
-      </Section>
 
       <Section title="Progress" testid="detail-progress"><Timeline status={t.status} createdAt={t.createdAt} /></Section>
 
@@ -115,18 +109,6 @@ function Body({ mode, st, onChanged }) {
           <p data-testid="detail-nearest-place"><span className="font-semibold">Nearest place:</span> {t.nearestPoi ? `${t.nearestPoi.name} (${t.nearestPoi.type}, about ${t.nearestPoi.distanceM} m away)` : "No school, hospital, station or market within 100 m"}</p>
           <p data-testid="detail-department"><span className="font-semibold">Department:</span> {t.department}</p>
           <p data-testid="detail-routing-reason" className="mt-2 text-xs text-slate-600">{t.routingReason} {t.wardReason}</p>
-        </div>
-      </Section>
-
-      <Section title="Why this is shown this way" testid="detail-why">
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-sm text-slate-800">
-          <p data-testid="detail-fusion-reason">{t.fusionReason}</p>
-          {flags.length > 0 && (
-            <div data-testid="detail-flags" className="mt-2 flex flex-wrap gap-1.5">
-              {flags.map((f) => <span key={f} className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">{flagText(f)}</span>)}
-            </div>
-          )}
-          <p className="mt-2 text-xs text-slate-600">{t.duplicateReason}</p>
         </div>
       </Section>
 
@@ -208,7 +190,7 @@ export default function TicketDetail({ open, onClose, mode, id, onChanged }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent data-testid="ticket-detail-dialog"
-        className={`${mode === "admin" ? "" : "theme-green"} max-h-[100dvh] gap-0 overflow-y-auto bg-[#F8FAFC] p-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-2xl sm:rounded-2xl`}>
+        className={`theme-green max-h-[100dvh] gap-0 overflow-y-auto bg-[#F8FAFC] p-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-2xl sm:rounded-2xl`}>
         <div className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-white/95 px-5 py-4 backdrop-blur">
           <DialogTitle className="text-lg font-bold text-slate-900">Issue details</DialogTitle>
           <DialogDescription className="sr-only">Status, photos, location and reasons for this issue.</DialogDescription>

@@ -6,7 +6,6 @@ import { plain } from "@/lib/plainText";
 import { MockAiBadge, PriorityBadge, StatusChip } from "@/components/common/Badges";
 import { MiniMap } from "@/components/report/LocationCheckCard";
 import { AdminActions } from "@/components/admin/AdminActions";
-import { PriorityBreakdown } from "@/components/tickets/PriorityBreakdown";
 import { CopyId, Gallery, History, Timeline } from "@/components/tickets/ticketParts";
 
 const MAIN_ACTIONS = ["confirm", "reject", "assign", "reassign", "closure-approve", "closure-reject", "accept-closure", "reopen", "review-dismiss", "review-close-invalid"];
@@ -49,8 +48,7 @@ export function AdminBody({ st, onChanged }) {
   const source = r?.locationSource;
   const place = r?.placeName || t.placeName;
   const poi = t.nearestPoi ? `${t.nearestPoi.name} (${t.nearestPoi.type}), about ${t.nearestPoi.distanceM} m away` : "No school, hospital, station or market within 100 m";
-  const clean = { ...t, priority: { ...t.priority, breakdown: (t.priority.breakdown || []).map((b) => ({ ...b, reason: plain(b.reason) })) } };
-  const reasons = uniq([plain(t.fusionReason), plain(t.aiWhy), plain(t.duplicateReason)]);
+  const reasons = uniq([plain(t.fusionReason), plain(t.duplicateReason)]);
   const routing = uniq([plain(t.routingReason), plain(t.wardReason)]);
 
   return (
@@ -101,10 +99,6 @@ export function AdminBody({ st, onChanged }) {
         <Title>Progress</Title>
         <Timeline status={t.status} createdAt={t.createdAt} />
       </section>
-
-      <div className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white px-4" data-testid="detail-priority">
-        <PriorityBreakdown ticket={clean} title="Why this priority?" />
-      </div>
 
       <Fold id="detail-location" title="Location and map">
         <p data-testid="detail-location-line">

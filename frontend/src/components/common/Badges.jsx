@@ -41,14 +41,3 @@ export const SeededBadge = () => (
     Seeded demo values
   </span>
 );
-
-export const AiWhy = ({ text, mock = false, seeded = false, big = false }) => (
-  <div data-testid="ai-why" className={`rounded-xl border border-blue-100 bg-blue-50/60 p-3 leading-relaxed text-slate-800 ${big ? "text-base" : "text-xs"}`}>
-    <div className="mb-1 flex flex-wrap items-center gap-2">
-      {mock && <MockAiBadge />}
-      {seeded && <SeededBadge />}
-      <span className="font-semibold text-slate-600">Why</span>
-    </div>
-    {text}
-  </div>
-);

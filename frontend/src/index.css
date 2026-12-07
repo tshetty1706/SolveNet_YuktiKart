@@ -140,3 +140,6 @@ h1, h2, h3, h4, .font-display {
 .theme-green .sn-pin[style*="1D4ED8"] { background: #07833F !important; }
 .theme-green path.leaflet-interactive[stroke="#1D4ED8"] { stroke: #07833F; }
 .theme-green path.leaflet-interactive[fill="#1D4ED8"] { fill: #07833F; }
+.theme-green .bg-blue-700 { background-color: #07833F; }
+.theme-green .border-blue-700 { border-color: #07833F; }
+.theme-green .text-slate-800 { color: #0F172A; }

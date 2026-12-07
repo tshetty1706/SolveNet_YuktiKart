@@ -13,7 +13,6 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import CameraCapture from "@/components/report/CameraCapture";
 import HomePinPicker from "@/components/maps/HomePinPicker";
-import { AiWhy } from "@/components/common/Badges";
 import { fieldCls, outlineBtn, primaryBtn } from "@/components/common/ui-bits";
 
 const CATS = ["ROAD_DAMAGE", "SOLID_WASTE", "DRAINAGE", "WATER_LEAKAGE", "OTHER"];
@@ -233,11 +232,6 @@ export default function ReportPage() {
                 </button>
               ))}
             </div>
-            {analysis.data && (
-              <div className="mt-3" data-testid="ai-suggestion">
-                <AiWhy big mock={analysis.data.suggestion.mock} text={analysis.data.suggestion.category === "OTHER" ? t("rep.why.other") : t("rep.why.found", { cat: t(`cat.${analysis.data.suggestion.category}`).toLowerCase() })} />
-              </div>
-            )}
             {category === "OTHER" && (
               <textarea data-testid="report-other-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3}
                 placeholder={t("rep.otherPh")} aria-label={t("rep.otherPh")} className={`${fieldCls} mt-3 h-auto py-3`} />
