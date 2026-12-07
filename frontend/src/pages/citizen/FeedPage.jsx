@@ -10,18 +10,18 @@ import { cardCls } from "@/components/common/ui-bits";
 
 const SORTS = ["newest", "priority", "nearest"];
 
-function useFeed(sort, category, nonce, errText) {
+function useFeed(state, sort, category, nonce, errText) {
   const [st, setSt] = useState({ items: [], cursor: null, loading: true, more: false });
   const load = useCallback(async (cursor, alive = () => true) => {
     try {
-      const r = (await api.get("/feed", { params: { sort, category: category || undefined, cursor: cursor || undefined } })).data;
+      const r = (await api.get("/feed", { params: { state, sort, category: category || undefined, cursor: cursor || undefined } })).data;
       if (!alive()) return;
       setSt((s) => ({ items: cursor ? [...s.items, ...r.items] : r.items, cursor: r.nextCursor, loading: false, more: false,
         needsHomePin: r.needsHomePin, radiusM: r.radiusM }));
     } catch (e) {
       if (alive()) setSt((s) => ({ ...s, loading: false, more: false, error: errMsg(e, errText) }));
     }
-  }, [sort, category, errText]);
+  }, [state, sort, category, errText]);
   useEffect(() => {
     let on = true;
     setSt({ items: [], cursor: null, loading: true, more: false });
@@ -37,7 +37,7 @@ function useFeed(sort, category, nonce, errText) {
   return { st, loadMore, setVote };
 }
 
-function Empty({ needsHomePin, radiusM }) {
+function Empty({ needsHomePin, radiusM, state }) {
   const { t } = useT();
   if (needsHomePin) {
     return (
@@ -48,22 +48,24 @@ function Empty({ needsHomePin, radiusM }) {
       </div>
     );
   }
+  const k = state === "fixed" ? "feed.emptyFixed" : "feed.empty";
   return (
-    <div data-testid="feed-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center`}>
+    <div data-testid={`feed-empty-${state}`} className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center`}>
       <Sparkles className="h-8 w-8 text-emerald-500" />
-      <p className="text-lg font-semibold text-slate-900">{t("feed.emptyTitle")}</p>
-      <p className="text-base text-slate-700">{t("feed.emptyHint", { m: radiusM || 100 })}</p>
+      <p className="text-lg font-semibold text-slate-900">{t(`${k}Title`)}</p>
+      <p className="text-base text-slate-700">{t(`${k}Hint`, { m: radiusM || 100 })}</p>
     </div>
   );
 }
 
 export default function FeedPage() {
   const { t } = useT();
+  const [state, setState] = useState("open");
   const [sort, setSort] = useState("newest");
   const [category, setCategory] = useState("");
   const [nonce, setNonce] = useState(0);
   const [openId, setOpenId] = useState(null);
-  const { st, loadMore, setVote } = useFeed(sort, category, nonce, t("feed.error"));
+  const { st, loadMore, setVote } = useFeed(state, sort, category, nonce, t("feed.error"));
   const sentinel = useRef(null);
   const more = useRef(loadMore);
   more.current = loadMore;
@@ -81,7 +83,13 @@ export default function FeedPage() {
     <div data-testid="feed-page">
       <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{t("feed.title")}</h1>
       <p className="mt-1 text-base text-slate-700">{t("feed.help")}</p>
-      <div role="tablist" data-testid="feed-sort-tabs" className="mt-4 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1">
+      <div role="tablist" data-testid="feed-state-tabs" className="mt-4 grid grid-cols-2 rounded-xl bg-slate-200/70 p-1">
+        {["open", "fixed"].map((s) => (
+          <button key={s} role="tab" type="button" aria-selected={state === s} data-testid={`feed-state-${s}`} onClick={() => setState(s)}
+            className={`h-12 rounded-lg text-base font-semibold transition-colors ${state === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-700"}`}>{t(`feed.tab.${s}`)}</button>
+        ))}
+      </div>
+      <div role="tablist" data-testid="feed-sort-tabs" className="mt-3 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1">
         {SORTS.map((s) => (
           <button key={s} role="tab" type="button" aria-selected={sort === s} data-testid={`feed-sort-${s}`} onClick={() => setSort(s)}
             className={`h-12 rounded-lg text-base font-semibold transition-colors ${sort === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-700"}`}>{t(`feed.sort.${s}`)}</button>
@@ -96,7 +104,7 @@ export default function FeedPage() {
       <div className="mt-4 space-y-5" data-testid="feed-list">
         {st.loading && [0, 1].map((k) => <FeedCardSkeleton key={k} />)}
         {st.error && <p data-testid="feed-error" className="rounded-2xl bg-red-50 p-4 text-base font-medium text-red-900">{st.error} <button type="button" className="min-h-[48px] font-semibold underline" onClick={() => setNonce((n) => n + 1)}>{t("feed.retry")}</button></p>}
-        {!st.loading && !st.error && st.items.length === 0 && <Empty needsHomePin={st.needsHomePin} radiusM={st.radiusM} />}
+        {!st.loading && !st.error && st.items.length === 0 && <Empty needsHomePin={st.needsHomePin} radiusM={st.radiusM} state={state} />}
         {st.items.map((it) => <FeedCard key={it.id} item={it} onOpen={setOpenId} onVoted={setVote} />)}
         {st.more && <p data-testid="feed-loading-more" className="flex justify-center py-3 text-sm text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("feed.more")}</p>}
         {!st.loading && st.items.length > 0 && !st.cursor && <p data-testid="feed-end" className="py-3 text-center text-sm text-slate-600">{t("feed.end")}</p>}

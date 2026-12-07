@@ -182,7 +182,7 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
         phase = vote_phase(tk)
         return {
             "id": tk["id"], "photos": photos, "category": tk["primaryCategory"], "status": tk["status"],
-            "priority": {k: tk["priority"].get(k) for k in ("level", "total", "safetyForced")},
+            "priority": {k: tk["priority"].get(k) for k in ("level", "total", "safetyForced", "safetyRule", "reason")},
             "placeName": tk["placeName"], "distanceM": round10(dist), "createdAt": tk["createdAt"],
             "aiReason": short_reason(tk), "othersCount": int(tk.get("otherReportsCount") or 0),
             "phase": phase, "mine": phase == "report" and is_participant(tk, user_id),
@@ -192,17 +192,22 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
 
     @api.get("/feed")
     async def feed(sort: str = Query("newest"), category: Optional[str] = None, cursor: Optional[str] = None,
-                   user: dict = Depends(citizen)):
+                   state: str = Query("open"), user: dict = Depends(citizen)):
         if sort not in FEED_SORTS:
             raise HTTPException(422, "sort must be newest, priority or nearest.")
+        if state not in ("open", "fixed"):
+            raise HTTPException(422, "state must be open or fixed.")
         pin = home(user)
         if not pin:
             return {"needsHomePin": True, "items": [], "nextCursor": None, "radiusM": config.NEIGHBOUR_RADIUS_M}
         now = datetime.now(timezone.utc)
-        query = {"status": {"$nin": HIDDEN_STATUSES}, "hiddenFromFeed": {"$ne": True}, "flaggedForReview": {"$ne": True},
-                 "$or": [{"status": {"$not": {"$regex": "^VERIFIED"}}},
-                         {"fixedAt": {"$gte": fixed_cutoff(now)}},
-                         {"fixedAt": None, "updatedAt": {"$gte": fixed_cutoff(now)}}]}
+        query = {"status": {"$nin": HIDDEN_STATUSES}, "hiddenFromFeed": {"$ne": True}, "flaggedForReview": {"$ne": True}}
+        if state == "open":
+            query["status"] = {"$nin": HIDDEN_STATUSES, "$not": {"$regex": "^VERIFIED"}}
+        else:
+            query["status"] = {"$regex": "^VERIFIED"}
+            query["$or"] = [{"fixedAt": {"$gte": fixed_cutoff(now)}},
+                            {"fixedAt": None, "updatedAt": {"$gte": fixed_cutoff(now)}}]
         if category:
             query["primaryCategory"] = category
         docs = await db.tickets.aggregate([

@@ -67,7 +67,7 @@ export function FeedCard({ item, onOpen, onVoted }) {
         <div className="px-4 pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span data-testid={`feed-category-${item.id}`} className="rounded-full bg-slate-900 px-2.5 py-1 text-sm font-semibold text-white">{t(`cat.${item.category}`, null, item.category)}</span>
-            <PriorityBadge level={item.priority.level} total={item.priority.total} forced={item.priority.safetyForced} />
+            <PriorityBadge level={item.priority.level} total={item.priority.total} priority={item.priority} />
           </div>
           <p data-testid={`feed-place-${item.id}`} className="mt-2 text-lg font-bold text-slate-900">{item.placeName}</p>
           <p data-testid={`feed-distance-${item.id}`} className="flex items-center gap-1 text-base text-slate-700"><MapPin className="h-4 w-4" /> {t("feed.distance", { m: item.distanceM })}</p>

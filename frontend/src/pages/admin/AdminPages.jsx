@@ -132,7 +132,7 @@ function TicketCard({ t, candidates, onOpen, onChanged, review, closureTab, esca
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-bold text-slate-900">{t.id}</span>
-            <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
+            <PriorityBadge level={t.priority.level} total={t.priority.total} priority={t.priority} />
             <span data-testid={`ticket-report-count-${t.id}`} className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">
               {t.reportCount} {t.reportCount === 1 ? "report" : "reports"}
             </span>

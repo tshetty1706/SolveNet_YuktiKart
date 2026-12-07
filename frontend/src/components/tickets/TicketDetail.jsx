@@ -139,7 +139,7 @@ function Body({ mode, st, onChanged }) {
       {feed && (t.mine || t.myVote) && <div className="mt-2"><VoteButtons ticketId={t.id} channel="feed" phase={t.phase} mine={t.mine} myVote={t.myVote} testid="detail-vote" /></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusChip status={t.status} friendly />
-        <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
+        <PriorityBadge level={t.priority.level} total={t.priority.total} priority={t.priority} />
         {t.mock && <MockAiBadge />}
         {t.seeded && <SeededBadge />}
       </div>

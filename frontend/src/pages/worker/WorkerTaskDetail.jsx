@@ -43,7 +43,7 @@ export default function WorkerTaskDetail() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-extrabold text-slate-900">{t.id}</h1>
-              <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
+              <PriorityBadge level={t.priority.level} total={t.priority.total} priority={t.priority} />
             </div>
             <p className="font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]} · <span className="font-normal text-slate-600">{t.placeName}</span></p>
             <div className="mt-2"><StatusChip status={t.status} /></div>

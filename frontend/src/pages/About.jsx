@@ -26,7 +26,10 @@ const Section = ({ id, title, children }) => (
   </section>
 );
 
-const List = ({ items }) => <ul className="list-disc space-y-1.5 pl-5">{items.map((i) => <li key={i}>{i}</li>)}</ul>;
+const List = ({ items, ordered = false }) => {
+  const Tag = ordered ? "ol" : "ul";
+  return <Tag className={`${ordered ? "list-decimal" : "list-disc"} space-y-1.5 pl-5`}>{items.map((i) => <li key={i}>{i}</li>)}</Tag>;
+};
 
 export default function About() {
   const { t } = useT();
@@ -43,18 +46,16 @@ export default function About() {
           </div>
         </div>
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{t("about.title")}</h1>
-        <p className="mt-1 text-base text-slate-700">{t("about.help")}</p>
-        <p data-testid="about-disclaimer" className="mt-2 font-semibold text-slate-900">{t("about.disclaimer")}</p>
 
-        <Section id="what" title={t("about.what.h")}><p>{t("about.what.p")}</p></Section>
-        <Section id="ai" title={t("about.ai.h")}>
-          <p>{t("about.ai.p1")}</p>
-          <List items={[t("about.ai.l1"), t("about.ai.l2")]} />
-          <p data-testid="about-accuracy" className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-slate-900">{t("about.ai.acc")}</p>
-        </Section>
-        <Section id="limits" title={t("about.limits.h")}><List items={nums("about.limits", 7)} /></Section>
-        <Section id="privacy" title={t("about.privacy.h")}><List items={nums("about.privacy", 3)} /></Section>
-        <Section id="credits" title={t("about.credits.h")}><List items={CREDITS} /></Section>
+        <Section id="what" title={t("about.s1.h")}><p>{t("about.s1.p")}</p></Section>
+        <Section id="how" title={t("about.s2.h")}><List ordered items={nums("about.s2", 4)} /></Section>
+        <Section id="who" title={t("about.s3.h")}><List items={nums("about.s3", 3)} /></Section>
+        <Section id="privacy" title={t("about.s4.h")}><List items={nums("about.s4", 3)} /></Section>
+        <Section id="know" title={t("about.s5.h")}><List items={nums("about.s5", 3)} /></Section>
+        <details data-testid="about-credits" className="mt-8 rounded-xl border border-[#E2E8F0] bg-white p-4">
+          <summary data-testid="about-credits-toggle" className="min-h-[32px] cursor-pointer text-lg font-bold text-slate-900">{t("about.credits.h")}</summary>
+          <div className="mt-3 text-base leading-relaxed text-slate-700"><List items={CREDITS} /></div>
+        </details>
       </div>
       <Footer />
     </div>

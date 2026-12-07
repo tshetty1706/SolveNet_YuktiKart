@@ -36,7 +36,7 @@ function TaskCard({ t, here }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-sm font-bold text-slate-900">{t.id}</span>
-            <PriorityBadge level={t.priority.level} total={t.priority.total} forced={t.priority.safetyForced} />
+            <PriorityBadge level={t.priority.level} total={t.priority.total} priority={t.priority} />
           </div>
           <p className="mt-0.5 font-semibold text-slate-900">{CATEGORY_LABELS[t.primaryCategory]}</p>
           <p className="truncate text-sm text-slate-600">{t.placeName}</p>
