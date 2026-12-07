@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { I18nProvider } from "@/lib/i18n";
 import RequireRole from "@/components/common/RequireRole";
+import PostLoginRedirect from "@/components/common/PostLoginRedirect";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -26,6 +27,7 @@ function App() {
     <I18nProvider>
     <AuthProvider>
       <BrowserRouter>
+        <PostLoginRedirect />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
