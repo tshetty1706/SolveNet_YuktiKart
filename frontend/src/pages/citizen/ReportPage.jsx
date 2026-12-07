@@ -63,11 +63,7 @@ function Done({ result }) {
           {t("done.at", { place: result.placeName || result.ward || "…" })}
           {result.locationAccuracyM != null && ` · ${t("done.acc", { m: Math.round(result.locationAccuracyM) })}`}
         </p>
-        <div data-testid="result-fusion" className="mt-3 rounded-lg bg-white p-3 text-base text-slate-800">
-          <p className="text-sm font-semibold text-slate-600">{t("done.how")}</p>
-          <p data-testid="result-fusion-reason" className="mt-1">{result.fusionReason}</p>
-          {result.reviewRequired && <p data-testid="result-review-required" className="mt-1 font-semibold text-amber-900">{t("done.review")}</p>}
-        </div>
+        {result.reviewRequired && <p data-testid="result-review-required" className="mt-3 font-semibold text-amber-900">{t("done.review")}</p>}
         <p data-testid="result-evidence" className="mt-2 text-sm text-slate-700">{t("done.check")}: {result.evidenceReason}</p>
         <p data-testid="result-duplicate" className="mt-2 text-sm text-slate-700">
           {result.merged ? `${t("done.merged", { n: result.reportCount })} ` : ""}{result.duplicateReason}
