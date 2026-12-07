@@ -23,9 +23,18 @@ export function VoteAnswer({ value, testid }) {
   );
 }
 
-export function VoteButtons({ ticketId, channel, myVote, mine, onVoted, testid, phase = "report", reporter = false }) {
+const CHOICE = { confirm: "vote.confirm", fake: "vote.fake", cannot_verify: "vote.cannot", fixed: "vote.fixed", not_fixed: "vote.notFixed" };
+
+function Box({ testid, children, tone = "green" }) {
+  const cls = tone === "green" ? "border-[#07833F] bg-[#E7F7EA] text-[#066932]" : "border-slate-300 bg-slate-50 text-[#0F172A]";
+  return <div data-testid={testid} onClick={(e) => e.stopPropagation()} className={`flex items-center gap-2 rounded-xl border-2 px-4 py-3 text-base font-bold ${cls}`}>{children}</div>;
+}
+
+export function VoteButtons({ ticketId, channel, myVote, mine, onVoted, testid, phase = "report", reporter = false, panel = false }) {
   const { t } = useT();
   const [busy, setBusy] = useState(null);
+  if (panel && mine) return <Box testid={`${testid}-mine`} tone="grey"><UserRound className="h-5 w-5 shrink-0" /> {t("vote.mineBox")}</Box>;
+  if (panel && myVote) return <Box testid={`${testid}-answer`}><CheckCircle2 className="h-5 w-5 shrink-0" /> {t("vote.yourAnswer", { choice: t(CHOICE[myVote] || "vote.a.generic") })}</Box>;
   if (mine) {
     return (
       <p data-testid={`${testid}-mine`} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-900">
@@ -48,7 +57,9 @@ export function VoteButtons({ ticketId, channel, myVote, mine, onVoted, testid, 
     }
   };
   return (
-    <div data-testid={testid} className="grid grid-cols-1 gap-2 md:grid-cols-3">
+    <div data-testid={testid} onClick={(e) => e.stopPropagation()}>
+      {panel && <p data-testid={`${testid}-question`} className="mb-2 text-base font-bold text-[#0F172A]">{t(phase === "closure" ? "vote.q.closure" : "vote.q.report")}</p>}
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
       {OPTIONS[phase === "closure" && reporter ? "reporter" : phase].map((o) => (
         <button key={o.value} type="button" data-testid={`${testid}-${o.value}`} disabled={!!busy}
           onClick={(e) => { e.stopPropagation(); cast(o.value); }}
@@ -56,6 +67,7 @@ export function VoteButtons({ ticketId, channel, myVote, mine, onVoted, testid, 
           {busy === o.value ? <Loader2 className="h-4 w-4 animate-spin" /> : <o.icon className="h-5 w-5" />} {t(o.label)}
         </button>
       ))}
+      </div>
     </div>
   );
 }

@@ -246,7 +246,7 @@ const en = {
   "vote.fake": "No, it is not there",
   "vote.cannot": "Not sure",
   "vote.fixed": "Yes, it is fixed",
-  "vote.notFixed": "No, still not fixed",
+  "vote.notFixed": "No, not fixed",
   "vote.mine": "You reported this",
   "vote.thanks": "Thank you. We saved your answer.",
   "vote.already": "You already answered. We kept your first answer.",
@@ -365,5 +365,9 @@ const en = {
   "pri.lvl.P2": "High",
   "pri.lvl.P3": "Medium",
   "pri.lvl.P4": "Low",
+  "vote.q.report": "Can you see this problem?",
+  "vote.q.closure": "Is it fixed?",
+  "vote.yourAnswer": "Your answer: {choice}",
+  "vote.mineBox": "This is your report. Neighbours will confirm it.",
 };
 export default en;

@@ -233,7 +233,7 @@ const hi = {
   "vote.fake": "नहीं, यह यहाँ नहीं है",
   "vote.cannot": "पक्का नहीं",
   "vote.fixed": "हाँ, ठीक हो गया",
-  "vote.notFixed": "नहीं, अब भी ठीक नहीं हुआ",
+  "vote.notFixed": "नहीं, ठीक नहीं हुई",
   "vote.mine": "यह आपने बताया था",
   "vote.thanks": "धन्यवाद। हमने आपका जवाब सहेज लिया।",
   "vote.already": "आप पहले जवाब दे चुके हैं। हमने आपका पहला जवाब रखा।",
@@ -348,5 +348,9 @@ const hi = {
   "pri.lvl.P2": "ऊँची",
   "pri.lvl.P3": "मध्यम",
   "pri.lvl.P4": "कम",
+  "vote.q.report": "क्या आपको यह समस्या दिखती है?",
+  "vote.q.closure": "क्या यह ठीक हो गई?",
+  "vote.yourAnswer": "आपका जवाब: {choice}",
+  "vote.mineBox": "यह आपकी रिपोर्ट है। पड़ोसी इसकी पुष्टि करेंगे।",
 };
 export default hi;

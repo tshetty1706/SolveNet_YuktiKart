@@ -89,7 +89,7 @@ export function FeedCard({ item, onOpen, onVoted }) {
   const where = (
     <p data-testid={`feed-distance-${item.id}`} className="mt-1 flex items-start gap-1 text-sm text-[#475569]"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#07833F]" /> <span>{item.ward ? `${item.ward} · ` : ""}{t("feed.distShort", { m: item.distanceM })}</span></p>
   );
-  const votes = <VoteButtons ticketId={item.id} channel="feed" phase={item.phase} myVote={item.myVote} mine={item.mine} testid={`feed-vote-${item.id}`} onVoted={(v) => onVoted(item.id, v)} />;
+  const votes = <VoteButtons ticketId={item.id} channel="feed" phase={item.phase} myVote={item.myVote} mine={item.mine} panel testid={`feed-vote-${item.id}`} onVoted={(v) => onVoted(item.id, v)} />;
   const lightbox = zoom && <PhotoLightbox url={zoom.url} alt={zoom.alt} onClose={() => setZoom(null)} />;
 
   if (item.fixed) {
