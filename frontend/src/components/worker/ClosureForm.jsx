@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import CameraCapture from "@/components/report/CameraCapture";
 import { LocationCheckCard } from "@/components/report/LocationCheckCard";
 import { fieldCls, primaryBtn } from "@/components/common/ui-bits";
+import { useT } from "@/lib/i18n";
 
 const PRESETS = [{ key: "at", label: "At the issue site", dx: 6, dy: 5 }, { key: "far", label: "Far from the site", dx: 400, dy: 300 }];
 
@@ -44,6 +45,7 @@ function Result({ r, onRetake }) {
 
 export function ClosureForm({ ticket: t, onDone }) {
   const cfg = useConfig();
+  const { t: tr } = useT();
   const [shot, setShot] = useState(null);
   const [notes, setNotes] = useState("");
   const [simulate, setSimulate] = useState(false);
@@ -80,38 +82,56 @@ export function ClosureForm({ ticket: t, onDone }) {
     }
   };
 
+  const Step = ({ n, title, children }) => (
+    <section data-testid={`closure-step-${n}`} className="rounded-2xl border border-slate-200 bg-white p-3">
+      <h3 className="mb-2 flex items-center gap-2 text-base font-bold text-[#0F172A]"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#07833F] text-sm text-white">{n}</span> {title}</h3>
+      {children}
+    </section>
+  );
+  const missing = [blocked, !shot && tr("wk.missingPhoto")].filter(Boolean).join(" · ");
   if (result) return <Result r={result} onRetake={retake} />;
   return (
-    <div data-testid="closure-form" className="space-y-4">
-      {shot ? (
-        <div>
-          <img src={shot.url} alt="Closure" data-testid="closure-preview" className="aspect-[4/3] w-full rounded-2xl object-cover" />
-          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Check className="h-4 w-4" /> Photo ready
-            <button type="button" data-testid="closure-retake-link" onClick={retake} className="underline">Retake</button></p>
-        </div>
-      ) : <CameraCapture onCapture={onCapture} allowGallery={!!cfg?.ALLOW_GALLERY_UPLOAD} />}
-      <LocationCheckCard id="closure" loc={loc} place={place} status={gps.status} onRecheck={() => setTick((k) => k + 1)}
-        weakText={loc ? `GPS signal too weak, move to open sky (accuracy about ${Math.round(loc.accuracy)} m).` : undefined} />
-      {dist != null && <p data-testid="closure-distance" className="text-sm text-slate-700">You are about {Math.round(dist)} m from the issue pin (must be within {cfg?.GEOFENCE_M ?? 50} m).</p>}
-      {cfg?.DEMO_MODE && (
-        <div data-testid="closure-simulate-panel" className="rounded-xl border-2 border-dashed border-violet-300 bg-violet-50 p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-violet-900">Simulate location (demo)</span>
-            <Switch data-testid="closure-simulate-switch" checked={simulate} onCheckedChange={setSimulate} />
+    <div data-testid="closure-form" className="space-y-3">
+      <Step n={1} title={tr("wk.step1")}>
+        <LocationCheckCard id="closure" loc={loc} place={place} status={gps.status} onRecheck={() => setTick((k) => k + 1)}
+          weakText={loc ? `GPS signal too weak, move to open sky (accuracy about ${Math.round(loc.accuracy)} m).` : undefined} />
+        {dist != null && (
+          <p data-testid="closure-distance" className={`mt-2 rounded-xl p-3 text-sm font-semibold ${blocked ? "bg-amber-50 text-amber-900" : "bg-[#E7F7EA] text-[#066932]"}`}>
+            {blocked ? blocked : tr("wk.locOk", { m: Math.round(dist), max: cfg?.GEOFENCE_M ?? 50 })}
+          </p>
+        )}
+        {dist == null && blocked && <p data-testid="closure-blocked-reason" className="mt-2 flex gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900"><AlertTriangle className="h-4 w-4 shrink-0" /> {blocked}</p>}
+        {cfg?.DEMO_MODE && (
+          <div data-testid="closure-simulate-panel" className="mt-2 rounded-lg border border-dashed border-violet-300 bg-violet-50 px-2.5 py-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-violet-900">{tr("wk.simulate")} <span className="rounded bg-violet-200 px-1.5 py-0.5 text-[10px] uppercase">{tr("wk.demoOnly")}</span></span>
+              <Switch data-testid="closure-simulate-switch" checked={simulate} onCheckedChange={setSimulate} />
+            </div>
+            {simulate && (
+              <select data-testid="closure-simulate-preset" value={preset} onChange={(e) => setPreset(e.target.value)} className={`${fieldCls} mt-2 h-12`}>
+                {PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+              </select>
+            )}
           </div>
-          {simulate && (
-            <select data-testid="closure-simulate-preset" value={preset} onChange={(e) => setPreset(e.target.value)} className={`${fieldCls} mt-2 h-12`}>
-              {PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
-            </select>
-          )}
-        </div>
-      )}
-      <textarea data-testid="closure-notes-input" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={500}
-        placeholder="Notes (optional), e.g. what was repaired" className={`${fieldCls} h-auto py-3`} />
-      {blocked && <p data-testid="closure-blocked-reason" className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900"><AlertTriangle className="h-4 w-4 shrink-0" /> {blocked}</p>}
-      <button type="button" data-testid="closure-submit-button" onClick={submit} disabled={!shot || !!blocked || busy} className={primaryBtn}>
-        {busy && <Loader2 className="h-5 w-5 animate-spin" />} {busy ? "Checking photo…" : "Submit closure"}
-      </button>
+        )}
+      </Step>
+      <Step n={2} title={tr("wk.step2")}>
+        {shot ? (
+          <div>
+            <img src={shot.url} alt="Closure" data-testid="closure-preview" className="aspect-[4/3] w-full rounded-2xl object-cover" />
+            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Check className="h-4 w-4" /> {tr("wk.photoReady")}
+              <button type="button" data-testid="closure-retake-link" onClick={retake} className="inline-flex h-12 items-center px-2 underline">{tr("wk.retake")}</button></p>
+          </div>
+        ) : <CameraCapture onCapture={onCapture} allowGallery={!!cfg?.ALLOW_GALLERY_UPLOAD} />}
+      </Step>
+      <Step n={3} title={tr("wk.step3")}>
+        <textarea data-testid="closure-notes-input" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={500}
+          placeholder={tr("wk.notePh")} className={`${fieldCls} h-auto py-3`} />
+        <button type="button" data-testid="closure-submit-button" onClick={submit} disabled={!shot || !!blocked || busy} className={`${primaryBtn} mt-3 !h-14 !text-base`}>
+          {busy && <Loader2 className="h-5 w-5 animate-spin" />} {busy ? tr("wk.checking") : tr("wk.submit")}
+        </button>
+        {(!shot || blocked) && !busy && <p data-testid="closure-missing" className="mt-2 text-sm font-medium text-amber-900">{tr("wk.missing", { what: missing })}</p>}
+      </Step>
     </div>
   );
 }

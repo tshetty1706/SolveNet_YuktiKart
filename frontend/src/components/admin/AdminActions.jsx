@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRightLeft, Ban, Camera, CheckCircle2, ExternalLink, EyeOff, FastForward, Gavel, Loader2, RotateCcw, ShieldCheck, UserCheck, UserCog } from "lucide-react";
+import { ArrowRightLeft, Ban, ChevronDown, Camera, CheckCircle2, ExternalLink, EyeOff, FastForward, Gavel, Loader2, RotateCcw, ShieldCheck, UserCheck, UserCog } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { DEPARTMENTS } from "@/lib/civic";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { fieldCls, primaryBtn } from "@/components/common/ui-bits";
 
 const btn = "inline-flex h-12 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50";
@@ -30,7 +31,7 @@ export const DEMO_ACTIONS = ["demo-fast-forward", "demo-finalize"];
 export const CLOSURE_ACTIONS = ["closure-approve", "closure-reject"];
 export const REVIEW_ACTIONS = ["review-dismiss", "review-close-invalid"];
 
-export function AdminActions({ ticket: t, onChanged, only, exclude = [] }) {
+export function AdminActions({ ticket: t, onChanged, only, exclude = [], main }) {
   const [mode, setMode] = useState(null);
   const [reason, setReason] = useState("");
   const [dept, setDept] = useState("");
@@ -66,10 +67,47 @@ export function AdminActions({ ticket: t, onChanged, only, exclude = [] }) {
   const shown = (t.actions || []).filter((a) => DEFS[a] && (only ? only.includes(a) : !exclude.includes(a)));
   const ready = (def.min ? reason.trim().length >= def.min : true) && (mode === "transfer" ? !!dept : true) && (needsWorker ? !!workerId : true);
 
+  const start = (a) => (a === "confirm" || DEFS[a].direct ? run(a) : setMode(a));
+  const mainShown = main ? shown.filter((a) => main.includes(a)) : [];
+  const moreShown = main ? shown.filter((a) => !main.includes(a)) : [];
   return (
     <div data-testid={`admin-actions-${t.id}`} className="mt-3">
-      <div className="flex flex-wrap gap-2">
-        {shown.map((a) => {
+      {main && (
+        <div className="flex flex-wrap gap-2">
+          {mainShown.map((a, i) => {
+            const Icon = DEFS[a].icon;
+            return (
+              <button key={a} type="button" data-testid={`action-${a}-${t.id}`} disabled={busy} onClick={() => start(a)}
+                className={`inline-flex h-14 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-base font-bold disabled:opacity-50 ${i === 0 ? "border-[#1D4ED8] bg-[#1D4ED8] text-white hover:bg-[#1E3A8A]" : "border-[#CBD5E1] bg-white text-slate-900 hover:bg-slate-50"}`}>
+                <Icon className="h-5 w-5" /> {DEFS[a].label}
+              </button>
+            );
+          })}
+          {moreShown.length > 0 && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <button type="button" data-testid={`actions-more-${t.id}`} disabled={busy}
+                  className="inline-flex h-14 min-w-[120px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 text-base font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-50">
+                  More actions <ChevronDown className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                {moreShown.map((a) => {
+                  const Icon = DEFS[a].icon;
+                  return (
+                    <DropdownMenuItem key={a} data-testid={`action-${a}-${t.id}`} disabled={busy} onSelect={() => start(a)} className="min-h-[44px] gap-2 text-sm font-semibold">
+                      <Icon className="h-4 w-4" /> {DEFS[a].label}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {!shown.length && <p className="text-xs text-slate-500">No admin actions are available for this status.</p>}
+        </div>
+      )}
+      <div className={main ? "hidden" : "flex flex-wrap gap-2"}>
+        {!main && shown.map((a) => {
           const Icon = DEFS[a].icon;
           return (
             <button key={a} type="button" data-testid={`action-${a}-${t.id}`} disabled={busy}

@@ -2,7 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { I18nProvider } from "@/lib/i18n";
+import AdminTicketPage from "@/pages/admin/AdminTicketPage";
+import MasterDataPage from "@/pages/admin/MasterDataPage";
 import RequireRole from "@/components/common/RequireRole";
+import PostLoginRedirect from "@/components/common/PostLoginRedirect";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -18,6 +21,7 @@ import { AdminTabPage, AdminMapPage } from "@/pages/admin/AdminPages";
 import About from "@/pages/About";
 import InsightsPage from "@/pages/admin/InsightsPage";
 import WorkerShell from "@/pages/worker/WorkerShell";
+import WorkerProfile from "@/pages/worker/WorkerProfile";
 import WorkerTasks from "@/pages/worker/WorkerTasks";
 import WorkerTaskDetail from "@/pages/worker/WorkerTaskDetail";
 
@@ -26,6 +30,7 @@ function App() {
     <I18nProvider>
     <AuthProvider>
       <BrowserRouter>
+        <PostLoginRedirect />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -45,12 +50,15 @@ function App() {
             <Route index element={<Navigate to="new" replace />} />
             <Route path="map" element={<AdminMapPage />} />
             <Route path="insights" element={<InsightsPage />} />
+            <Route path="ticket/:id" element={<AdminTicketPage />} />
+            <Route path="master-data" element={<MasterDataPage />} />
             <Route path=":tab" element={<AdminTabPage />} />
           </Route>
 
           <Route path="/worker" element={<RequireRole role="worker"><WorkerShell /></RequireRole>}>
             <Route index element={<WorkerTasks />} />
             <Route path="task/:id" element={<WorkerTaskDetail />} />
+            <Route path="profile" element={<WorkerProfile />} />
             <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

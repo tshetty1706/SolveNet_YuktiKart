@@ -151,6 +151,12 @@ def decode_cursor(cursor: Optional[str]):
         raise HTTPException(422, "Invalid cursor.")
 
 
+def fixed_sort_key(tk: dict) -> list:
+    waiting = 0 if tk["status"] == "PENDING_VERIFICATION" else 1
+    ts = (tk.get("fixedAt") or tk.get("updatedAt") or tk["createdAt"]).timestamp()
+    return [waiting, -ts, tk["id"]]
+
+
 def sort_key(sort: str, tk: dict, dist: float) -> list:
     ts = tk["createdAt"].timestamp()
     if sort == "nearest":
@@ -182,27 +188,37 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
         phase = vote_phase(tk)
         return {
             "id": tk["id"], "photos": photos, "category": tk["primaryCategory"], "status": tk["status"],
-            "priority": {k: tk["priority"].get(k) for k in ("level", "total", "safetyForced")},
+            "priority": {k: tk["priority"].get(k) for k in ("level", "total", "safetyForced", "safetyRule", "reason")},
             "placeName": tk["placeName"], "distanceM": round10(dist), "createdAt": tk["createdAt"],
             "aiReason": short_reason(tk), "othersCount": int(tk.get("otherReportsCount") or 0),
             "phase": phase, "mine": phase == "report" and is_participant(tk, user_id),
             "myVote": votes.get((tk["id"], phase)), "fixed": fixed,
             "closurePhoto": closures.get(tk["id"]) if fixed or phase == "closure" else None,
+            "myFixVote": votes.get((tk["id"], "closure")) if fixed else None,
+            "description": tk.get("text") or None, "ward": tk.get("ward"),
+            "fixedAt": (tk.get("fixedAt") or tk["updatedAt"]) if fixed else None,
         }
 
     @api.get("/feed")
     async def feed(sort: str = Query("newest"), category: Optional[str] = None, cursor: Optional[str] = None,
-                   user: dict = Depends(citizen)):
+                   state: str = Query("open"), user: dict = Depends(citizen)):
         if sort not in FEED_SORTS:
             raise HTTPException(422, "sort must be newest, priority or nearest.")
+        if state not in ("open", "fixed"):
+            raise HTTPException(422, "state must be open or fixed.")
         pin = home(user)
         if not pin:
             return {"needsHomePin": True, "items": [], "nextCursor": None, "radiusM": config.NEIGHBOUR_RADIUS_M}
         now = datetime.now(timezone.utc)
-        query = {"status": {"$nin": HIDDEN_STATUSES}, "hiddenFromFeed": {"$ne": True}, "flaggedForReview": {"$ne": True},
-                 "$or": [{"status": {"$not": {"$regex": "^VERIFIED"}}},
-                         {"fixedAt": {"$gte": fixed_cutoff(now)}},
-                         {"fixedAt": None, "updatedAt": {"$gte": fixed_cutoff(now)}}]}
+        query = {"status": {"$nin": HIDDEN_STATUSES}, "hiddenFromFeed": {"$ne": True}, "flaggedForReview": {"$ne": True}}
+        if state == "open":
+            query["status"] = {"$nin": HIDDEN_STATUSES + ["PENDING_VERIFICATION"], "$not": {"$regex": "^VERIFIED"}}
+        else:
+            query.pop("status")
+            query["$or"] = [
+                {"status": "PENDING_VERIFICATION"},
+                {"status": {"$regex": "^VERIFIED"}, "$or": [{"fixedAt": {"$gte": fixed_cutoff(now)}},
+                                                            {"fixedAt": None, "updatedAt": {"$gte": fixed_cutoff(now)}}]}]
         if category:
             query["primaryCategory"] = category
         docs = await db.tickets.aggregate([
@@ -214,7 +230,7 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
         for tk in docs:
             d = ticket_distance(tk, *pin)
             if d <= config.NEIGHBOUR_RADIUS_M:
-                rows.append((sort_key(sort, tk, d), tk, d))
+                rows.append((fixed_sort_key(tk) if state == "fixed" else sort_key(sort, tk, d), tk, d))
         rows.sort(key=lambda r: r[0])
         after = decode_cursor(cursor)
         if after is not None:

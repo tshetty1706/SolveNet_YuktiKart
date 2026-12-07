@@ -30,7 +30,7 @@ def backend_name() -> str:
 def _coll():
     global _client
     if _client is None:
-        _client = MongoClient(os.environ["MONGO_URL"])
+        _client = MongoClient(os.environ.get("MONGO_ATLAS_URL") or os.environ["MONGO_URL"])
     return _client[os.environ["DB_NAME"]].media
 
 

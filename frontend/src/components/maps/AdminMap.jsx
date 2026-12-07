@@ -3,6 +3,8 @@ import L from "leaflet";
 import { HeatLayer } from "leaflet.heat";
 import { corridors, heatPoints, isOpenTicket } from "@/lib/mapAnalytics";
 import { PRIORITY, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/civic";
+import { safetyReasonKey } from "@/lib/priorityText";
+import en from "@/locales/en";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -15,14 +17,10 @@ const popupHtml = (t) => {
     <div class="mt-0.5 text-xs text-slate-600">${esc(t.placeName)}</div>
     <div class="mt-2 flex flex-wrap gap-1.5">
       <span class="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800" data-testid="popup-status">${esc(STATUS_LABELS[t.status] || t.status)}</span>
-      <span class="rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${p.cls}" data-testid="popup-priority">${t.priority.safetyForced ? `P1 Critical - safety rule score ${t.priority.total}/100` : `${esc(p.label)}${t.priority.total != null ? ` ${t.priority.total}/100` : ""}`}</span>
+      <span class="rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${p.cls}" data-testid="popup-priority">${t.priority.safetyRule ? esc(`${en["pri.critical"]}: ${en[safetyReasonKey(t.priority)]}`) : `${esc(p.label)}${t.priority.total != null ? ` ${t.priority.total}/100` : ""}`}</span>
       <span class="rounded-full border border-blue-300 bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900" data-testid="popup-report-count">${esc(t.reportCount)} ${t.reportCount === 1 ? "report" : "reports"}</span>
     </div>
-    <div class="mt-2 border-l-4 border-violet-600 bg-violet-50 p-2 text-xs leading-snug text-slate-800" data-testid="popup-ai-why">
-      ${t.mock ? `<span class="mb-1 inline-block rounded-full border border-violet-400 bg-violet-900 px-2 py-0.5 text-[11px] font-semibold text-violet-100" data-testid="popup-mock-ai-badge">MOCK AI</span>` : ""}${t.seeded ? `<span class="mb-1 inline-block rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700" data-testid="popup-seeded-badge">Seeded demo values</span>` : ""}
-      <div>${esc(t.aiWhy)}</div>
-      ${t.priority.safetyRule ? `<div class="mt-1 font-semibold text-red-700">Safety rule (${esc(t.priority.safetyRule)}): ${esc(t.priority.reason)}</div>` : ""}
-    </div>
+    <a href="/admin/ticket/${encodeURIComponent(t.id)}" data-testid="popup-details-link" class="mt-2 inline-block rounded-lg bg-[#07833F] px-3 py-2 text-xs font-bold text-white">View details</a>
   </div>`;
 };
 

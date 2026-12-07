@@ -13,7 +13,6 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import CameraCapture from "@/components/report/CameraCapture";
 import HomePinPicker from "@/components/maps/HomePinPicker";
-import { AiWhy } from "@/components/common/Badges";
 import { fieldCls, outlineBtn, primaryBtn } from "@/components/common/ui-bits";
 
 const CATS = ["ROAD_DAMAGE", "SOLID_WASTE", "DRAINAGE", "WATER_LEAKAGE", "OTHER"];
@@ -64,11 +63,7 @@ function Done({ result }) {
           {t("done.at", { place: result.placeName || result.ward || "…" })}
           {result.locationAccuracyM != null && ` · ${t("done.acc", { m: Math.round(result.locationAccuracyM) })}`}
         </p>
-        <div data-testid="result-fusion" className="mt-3 rounded-lg bg-white p-3 text-base text-slate-800">
-          <p className="text-sm font-semibold text-slate-600">{t("done.how")}</p>
-          <p data-testid="result-fusion-reason" className="mt-1">{result.fusionReason}</p>
-          {result.reviewRequired && <p data-testid="result-review-required" className="mt-1 font-semibold text-amber-900">{t("done.review")}</p>}
-        </div>
+        {result.reviewRequired && <p data-testid="result-review-required" className="mt-3 font-semibold text-amber-900">{t("done.review")}</p>}
         <p data-testid="result-evidence" className="mt-2 text-sm text-slate-700">{t("done.check")}: {result.evidenceReason}</p>
         <p data-testid="result-duplicate" className="mt-2 text-sm text-slate-700">
           {result.merged ? `${t("done.merged", { n: result.reportCount })} ` : ""}{result.duplicateReason}
@@ -233,11 +228,6 @@ export default function ReportPage() {
                 </button>
               ))}
             </div>
-            {analysis.data && (
-              <div className="mt-3" data-testid="ai-suggestion">
-                <AiWhy big mock={analysis.data.suggestion.mock} text={analysis.data.suggestion.category === "OTHER" ? t("rep.why.other") : t("rep.why.found", { cat: t(`cat.${analysis.data.suggestion.category}`).toLowerCase() })} />
-              </div>
-            )}
             {category === "OTHER" && (
               <textarea data-testid="report-other-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={3}
                 placeholder={t("rep.otherPh")} aria-label={t("rep.otherPh")} className={`${fieldCls} mt-3 h-auto py-3`} />

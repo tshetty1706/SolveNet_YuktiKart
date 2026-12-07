@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 import uuid
 
@@ -35,7 +36,8 @@ import seed  # noqa: E402
 from text_engine import analyze_text  # noqa: E402
 from auth_service import AuthService  # noqa: E402
 
-client = AsyncIOMotorClient(os.environ["MONGO_URL"], tz_aware=True)
+MONGO_URI = os.environ.get("MONGO_ATLAS_URL") or os.environ["MONGO_URL"]
+client = AsyncIOMotorClient(MONGO_URI, tz_aware=True)
 db = client[os.environ["DB_NAME"]]
 auth = AuthService(db)
 logger = logging.getLogger(__name__)
@@ -99,6 +101,8 @@ async def ensure_indexes() -> None:
 
 
 async def initial_seed() -> None:
+    host = urlparse(MONGO_URI).hostname or "unknown"
+    logger.info("MongoDB host: %s | database: %s", host, db.name)
     await ensure_indexes()
     await report_service.ensure_counters(db)
     try:
@@ -203,6 +207,7 @@ async def public_cfg():
             {"role": "admin", "label": "Admin – Roads & Kalyan East", "phone": "9200000001", "password": seed.DEMO_ADMIN_PW},
             {"role": "admin", "label": "Admin – Commissioner (all wards)", "phone": "9200000002", "password": seed.DEMO_ADMIN_PW},
             {"role": "worker", "label": "Worker – Rahul M.", "phone": "9300000001", "password": seed.DEMO_WORKER_PW},
+            {"role": "worker", "label": "Worker – Meena P. (Dombivli)", "phone": "9300000006", "password": seed.DEMO_WORKER_PW},
         ]
     return out
 
@@ -241,8 +246,9 @@ async def notifications(user: dict = Depends(current_user)):
 
 
 @api.get("/tickets")
-async def list_tickets(admin: dict = Depends(require_role("admin"))):
-    docs = await db.tickets.find({**scope_filter(admin), "status": {"$ne": "MERGED"}}, {"_id": 0}).to_list(500)
+async def list_tickets(include_merged: bool = False, admin: dict = Depends(require_role("admin"))):
+    status_q = {} if include_merged else {"status": {"$ne": "MERGED"}}
+    docs = await db.tickets.find({**scope_filter(admin), **status_q}, {"_id": 0}).sort("createdAt", -1).to_list(500)
     docs.sort(key=lambda t: (t["priority"]["level"] == "P1", t["priority"]["total"] if t["priority"]["total"] is not None else -1, t["createdAt"]), reverse=True)
     cids = [t["closureId"] for t in docs if t.get("closureId")]
     cls = {c["id"]: c async for c in db.closures.find({"id": {"$in": cids}}, {"_id": 0})}
