@@ -21,6 +21,7 @@ import { AdminTabPage, AdminMapPage } from "@/pages/admin/AdminPages";
 import About from "@/pages/About";
 import InsightsPage from "@/pages/admin/InsightsPage";
 import WorkerShell from "@/pages/worker/WorkerShell";
+import WorkerProfile from "@/pages/worker/WorkerProfile";
 import WorkerTasks from "@/pages/worker/WorkerTasks";
 import WorkerTaskDetail from "@/pages/worker/WorkerTaskDetail";
 
@@ -57,6 +58,7 @@ function App() {
           <Route path="/worker" element={<RequireRole role="worker"><WorkerShell /></RequireRole>}>
             <Route index element={<WorkerTasks />} />
             <Route path="task/:id" element={<WorkerTaskDetail />} />
+            <Route path="profile" element={<WorkerProfile />} />
             <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

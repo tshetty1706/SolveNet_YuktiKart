@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ImageOff, Navigation } from "lucide-react";
 import { api, errMsg, mediaSrc } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/civic";
+import { useT } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cardCls } from "@/components/common/ui-bits";
 import { PriorityBadge, StatusChip } from "@/components/common/Badges";
@@ -27,6 +28,7 @@ function Photos({ t }) {
 
 export default function WorkerTaskDetail() {
   const { id } = useParams();
+  const { t: tr } = useT();
   const [st, setSt] = useState({ loading: true });
   const [nonce, setNonce] = useState(0);
   useEffect(() => {
@@ -35,11 +37,14 @@ export default function WorkerTaskDetail() {
   const t = st.t;
   return (
     <div data-testid="worker-task-detail" className="space-y-4">
-      <Link to="/worker" data-testid="worker-back" className="inline-flex h-12 items-center gap-1.5 text-sm font-semibold text-[#1D4ED8]"><ArrowLeft className="h-4 w-4" /> All tasks</Link>
+      <Link to="/worker" data-testid="worker-back" className="inline-flex h-12 items-center gap-1.5 text-sm font-semibold text-[#07833F]"><ArrowLeft className="h-4 w-4" /> {tr("wk.back")}</Link>
       {st.loading && <Skeleton className="h-72 w-full rounded-2xl" />}
       {st.error && <p data-testid="worker-detail-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">{st.error}</p>}
       {t && (
         <>
+          {requiredAction(t).tone === "bad" && (
+            <p data-testid="worker-sent-back" className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-3 text-sm font-semibold text-rose-900">{tr("wk.sentBack", { reason: requiredAction(t).text })}</p>
+          )}
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-extrabold text-slate-900">{t.id}</h1>
@@ -53,19 +58,19 @@ export default function WorkerTaskDetail() {
           <div className={`${cardCls} p-3`}>
             <MiniMap lat={t.lat} lng={t.lng} accuracy={0} />
             <a href={navigateUrl(t)} target="_blank" rel="noopener noreferrer" data-testid="worker-detail-navigate"
-              className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#1D4ED8] font-semibold text-[#1D4ED8] hover:bg-blue-50">
-              <Navigation className="h-4 w-4" /> Navigate
+              className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#07833F] font-bold text-white hover:bg-[#066932]">
+              <Navigation className="h-4 w-4" /> {tr("wk.navigate")}
             </a>
           </div>
-          <p data-testid="worker-detail-action" className="rounded-xl bg-blue-50 p-3 text-sm font-medium text-blue-900">{requiredAction(t).text}</p>
+          {requiredAction(t).tone !== "bad" && <p data-testid="worker-detail-action" className="rounded-xl bg-[#E7F7EA] p-3 text-sm font-medium text-[#066932]">{requiredAction(t).text}</p>}
           {t.status === "IN_PROGRESS" || t.status === "REJECTED" ? (
             <section className={`${cardCls} p-4`} data-testid="worker-closure-section">
-              <h2 className="mb-3 text-lg font-bold text-slate-900">Upload closure photo</h2>
+              <h2 className="mb-3 text-lg font-bold text-[#0F172A]">{tr("wk.closeTitle")}</h2>
               <ClosureForm ticket={t} onDone={() => setNonce((n) => n + 1)} />
             </section>
           ) : t.closure && (
             <section className={`${cardCls} p-4`} data-testid="worker-closure-sent">
-              <h2 className="text-lg font-bold text-slate-900">Closure sent</h2>
+              <h2 className="text-lg font-bold text-[#0F172A]">{tr("wk.closureSent")}</h2>
               {t.closure.photoUrl && <img src={mediaSrc(t.closure.photoUrl)} alt="Closure" className="mt-2 aspect-[4/3] w-full rounded-xl object-cover" />}
               <p className="mt-2 text-sm text-slate-700">{t.closure.autoCheck?.reason}</p>
             </section>
