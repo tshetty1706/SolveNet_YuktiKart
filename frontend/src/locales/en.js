@@ -366,10 +366,11 @@ const en = {
   "pri.lvl.P3": "Medium",
   "pri.lvl.P4": "Low",
   "vote.q.report": "Can you see this problem?",
-  "vote.q.closure": "Is it fixed?",
+  "vote.q.closure": "Is this really fixed?",
   "vote.yourAnswer": "Your answer: {choice}",
   "vote.mineBox": "This is your report. Neighbours will confirm it.",
   "vote.closed": "This fix is confirmed. Voting is closed.",
   "vote.mineFixed": "This is your report. It is now confirmed fixed.",
+  "feed.pleaseVerify": "Please verify",
 };
 export default en;

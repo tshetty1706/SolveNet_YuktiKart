@@ -151,6 +151,12 @@ def decode_cursor(cursor: Optional[str]):
         raise HTTPException(422, "Invalid cursor.")
 
 
+def fixed_sort_key(tk: dict) -> list:
+    waiting = 0 if tk["status"] == "PENDING_VERIFICATION" else 1
+    ts = (tk.get("fixedAt") or tk.get("updatedAt") or tk["createdAt"]).timestamp()
+    return [waiting, -ts, tk["id"]]
+
+
 def sort_key(sort: str, tk: dict, dist: float) -> list:
     ts = tk["createdAt"].timestamp()
     if sort == "nearest":
@@ -206,11 +212,13 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
         now = datetime.now(timezone.utc)
         query = {"status": {"$nin": HIDDEN_STATUSES}, "hiddenFromFeed": {"$ne": True}, "flaggedForReview": {"$ne": True}}
         if state == "open":
-            query["status"] = {"$nin": HIDDEN_STATUSES, "$not": {"$regex": "^VERIFIED"}}
+            query["status"] = {"$nin": HIDDEN_STATUSES + ["PENDING_VERIFICATION"], "$not": {"$regex": "^VERIFIED"}}
         else:
-            query["status"] = {"$regex": "^VERIFIED"}
-            query["$or"] = [{"fixedAt": {"$gte": fixed_cutoff(now)}},
-                            {"fixedAt": None, "updatedAt": {"$gte": fixed_cutoff(now)}}]
+            query.pop("status")
+            query["$or"] = [
+                {"status": "PENDING_VERIFICATION"},
+                {"status": {"$regex": "^VERIFIED"}, "$or": [{"fixedAt": {"$gte": fixed_cutoff(now)}},
+                                                            {"fixedAt": None, "updatedAt": {"$gte": fixed_cutoff(now)}}]}]
         if category:
             query["primaryCategory"] = category
         docs = await db.tickets.aggregate([
@@ -222,7 +230,7 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
         for tk in docs:
             d = ticket_distance(tk, *pin)
             if d <= config.NEIGHBOUR_RADIUS_M:
-                rows.append((sort_key(sort, tk, d), tk, d))
+                rows.append((fixed_sort_key(tk) if state == "fixed" else sort_key(sort, tk, d), tk, d))
         rows.sort(key=lambda r: r[0])
         after = decode_cursor(cursor)
         if after is not None:

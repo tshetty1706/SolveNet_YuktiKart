@@ -349,10 +349,11 @@ const mr = {
   "pri.lvl.P3": "मध्यम",
   "pri.lvl.P4": "कमी",
   "vote.q.report": "तुम्हाला ही समस्या दिसते का?",
-  "vote.q.closure": "हे दुरुस्त झाले का?",
+  "vote.q.closure": "हे खरंच दुरुस्त झाले का?",
   "vote.yourAnswer": "तुमचे उत्तर: {choice}",
   "vote.mineBox": "हा तुमचा अहवाल आहे. शेजारी याची खात्री करतील.",
   "vote.closed": "ही दुरुस्ती निश्चित झाली आहे. मतदान बंद आहे.",
   "vote.mineFixed": "हा तुमचा अहवाल आहे. तो आता दुरुस्त झाल्याची खात्री झाली आहे.",
+  "feed.pleaseVerify": "कृपया तपासा",
 };
 export default mr;

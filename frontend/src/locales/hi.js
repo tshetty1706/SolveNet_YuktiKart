@@ -349,10 +349,11 @@ const hi = {
   "pri.lvl.P3": "मध्यम",
   "pri.lvl.P4": "कम",
   "vote.q.report": "क्या आपको यह समस्या दिखती है?",
-  "vote.q.closure": "क्या यह ठीक हो गई?",
+  "vote.q.closure": "क्या यह सच में ठीक हो गई?",
   "vote.yourAnswer": "आपका जवाब: {choice}",
   "vote.mineBox": "यह आपकी रिपोर्ट है। पड़ोसी इसकी पुष्टि करेंगे।",
   "vote.closed": "यह मरम्मत पक्की हो चुकी है। मतदान बंद है।",
   "vote.mineFixed": "यह आपकी रिपोर्ट है। अब यह ठीक होने की पुष्टि हो चुकी है।",
+  "feed.pleaseVerify": "कृपया जाँचें",
 };
 export default hi;

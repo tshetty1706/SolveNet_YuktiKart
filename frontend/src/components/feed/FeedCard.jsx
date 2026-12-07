@@ -33,7 +33,7 @@ function BeforeAfter({ item, onZoom }) {
   const after = item.closurePhoto?.url ? item.closurePhoto : { label: t("feed.afterNA") };
   const badge = item.fixed
     ? <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#07833F] px-3 py-1 text-xs font-bold text-white"><BadgeCheck className="h-3.5 w-3.5" /> {t("feed.fixedBadge")}</span>
-    : <span data-testid={`feed-fix-submitted-${item.id}`} className="absolute bottom-2 right-2 rounded-full bg-purple-700 px-3 py-1 text-xs font-bold text-white">{t("feed.fixSubmitted")}</span>;
+    : <span data-testid={`feed-fix-submitted-${item.id}`} className="absolute bottom-2 right-2 rounded-full bg-purple-700 px-3 py-1 text-xs font-bold text-white">{t("feed.pleaseVerify")}</span>;
   return (
     <div data-testid={`feed-before-after-${item.id}`} className="grid grid-cols-1 gap-1 md:grid-cols-2">
       <Frame p={item.photos[0]} alt={t("feed.before")} label={t("feed.before")} onZoom={onZoom} />
@@ -124,7 +124,7 @@ export function FeedCard({ item, onOpen, onVoted }) {
           <div role="button" tabIndex={0} onClick={open} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && open()} data-testid={`feed-open-${item.id}`} className="cursor-pointer">
             <div className="flex flex-wrap items-center gap-1.5">
               {catPill}
-              <PriorityPill priority={item.priority} />
+              {!showBA && <PriorityPill priority={item.priority} />}
               <span className="ml-auto text-xs text-[#475569]">{formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}</span>
             </div>
             {title}
