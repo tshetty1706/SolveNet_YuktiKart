@@ -177,6 +177,9 @@ def build_docs():
     users.append({"id": "u-worker-1", "name": "Rahul M.", "role": "worker", "phone": "9300000001", "passwordHash": pw_w,
                   "workerId": "w1", "ward": "Kalyan East", "optedInForNearby": False, "phoneVerified": False,
                   "demo": True, "createdAt": now})
+    users.append({"id": "u-worker-6", "name": "Meena P.", "role": "worker", "phone": "9300000006", "passwordHash": pw_w,
+                  "workerId": "w6", "ward": "Dombivli", "optedInForNearby": False, "phoneVerified": False,
+                  "demo": True, "createdAt": now})
 
     tickets, reports, votes, closures = [], [], [], []
     for idx, t in enumerate(T):

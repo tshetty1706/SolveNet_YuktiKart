@@ -207,6 +207,7 @@ async def public_cfg():
             {"role": "admin", "label": "Admin – Roads & Kalyan East", "phone": "9200000001", "password": seed.DEMO_ADMIN_PW},
             {"role": "admin", "label": "Admin – Commissioner (all wards)", "phone": "9200000002", "password": seed.DEMO_ADMIN_PW},
             {"role": "worker", "label": "Worker – Rahul M.", "phone": "9300000001", "password": seed.DEMO_WORKER_PW},
+            {"role": "worker", "label": "Worker – Meena P. (Dombivli)", "phone": "9300000006", "password": seed.DEMO_WORKER_PW},
         ]
     return out
 
