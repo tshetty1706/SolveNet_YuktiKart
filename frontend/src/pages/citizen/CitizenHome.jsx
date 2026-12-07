@@ -5,6 +5,7 @@ import { Camera, CheckCircle2, ChevronRight, Clock3, FileSearch, FileText, Layer
 import { useAuth } from "@/context/AuthContext";
 import { api, mediaSrc } from "@/lib/api";
 import { FRIENDLY_STATUS } from "@/lib/civic";
+import { GROUPS } from "@/lib/reportGroups";
 import { useT } from "@/lib/i18n";
 import TicketDetail from "@/components/tickets/TicketDetail";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,14 +17,11 @@ const BIG = [
   { to: "/citizen/feed", id: "feed", icon: Users },
 ];
 
-const IN_PROGRESS = ["CONFIRMED", "IN_PROGRESS", "PENDING_CLOSURE_APPROVAL", "PENDING_VERIFICATION"];
-const REVIEW = ["NEW", "NEEDS_EVIDENCE", "OUTSIDE_JURISDICTION", "DISPUTED", "REJECTED", "INCONCLUSIVE"];
-
 const STATS = [
-  { k: "total", icon: Layers, cls: "bg-[#E7F7EA] text-[#07833F]", test: (r) => !!r },
-  { k: "progress", icon: Wrench, cls: "bg-blue-50 text-blue-700", test: (r) => IN_PROGRESS.includes(r.status) },
-  { k: "review", icon: Clock3, cls: "bg-amber-50 text-amber-700", test: (r) => REVIEW.includes(r.status) },
-  { k: "resolved", icon: CheckCircle2, cls: "bg-[#E7F7EA] text-[#07833F]", test: (r) => r.status.startsWith("VERIFIED") },
+  { k: "total", icon: Layers, cls: "bg-[#E7F7EA] text-[#07833F]", test: GROUPS.all },
+  { k: "progress", icon: Wrench, cls: "bg-blue-50 text-blue-700", test: GROUPS.progress },
+  { k: "review", icon: Clock3, cls: "bg-amber-50 text-amber-700", test: GROUPS.review },
+  { k: "resolved", icon: CheckCircle2, cls: "bg-[#E7F7EA] text-[#07833F]", test: GROUPS.resolved },
 ];
 
 export function CitizenHome() {

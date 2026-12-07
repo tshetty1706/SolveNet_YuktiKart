@@ -47,7 +47,7 @@ export default function CitizenShell() {
         </div>
         {user?.ward && <span data-testid="citizen-ward-chip" className="sr-only">{user.ward}</span>}
       </header>
-      <main className={`mx-auto w-full px-4 py-5 sm:px-6 ${isHome ? "max-w-[900px]" : "max-w-2xl"}`}><Outlet /></main>
+      <main className={`theme-green mx-auto w-full px-4 py-5 sm:px-6 ${isHome ? "max-w-[900px]" : "max-w-2xl"}`}><Outlet /></main>
       <Footer />
       <nav data-testid="citizen-tabbar" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-[900px] grid-cols-5 gap-1 px-1 py-1.5">

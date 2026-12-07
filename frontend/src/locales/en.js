@@ -342,5 +342,12 @@ const en = {
   "ch.tab.profile": "Profile",
   "ch.bell": "Notifications",
   "ch.avatar": "Open my profile",
+  "mr.help": "All the reports you have sent. Tap one to see where it stands.",
+  "mr.f.all": "All",
+  "mr.f.progress": "In Progress",
+  "mr.f.review": "Under Review",
+  "mr.f.resolved": "Resolved",
+  "mr.emptyFilter": "No reports in this group yet.",
+  "mr.find": "Find a report by tracking ID",
 };
 export default en;

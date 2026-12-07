@@ -208,7 +208,7 @@ export default function TicketDetail({ open, onClose, mode, id, onChanged }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent data-testid="ticket-detail-dialog"
-        className="max-h-[100dvh] gap-0 overflow-y-auto bg-[#F8FAFC] p-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-2xl sm:rounded-2xl">
+        className={`${mode === "admin" ? "" : "theme-green"} max-h-[100dvh] gap-0 overflow-y-auto bg-[#F8FAFC] p-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-2xl sm:rounded-2xl`}>
         <div className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-white/95 px-5 py-4 backdrop-blur">
           <DialogTitle className="text-lg font-bold text-slate-900">Issue details</DialogTitle>
           <DialogDescription className="sr-only">Status, photos, location and reasons for this issue.</DialogDescription>
