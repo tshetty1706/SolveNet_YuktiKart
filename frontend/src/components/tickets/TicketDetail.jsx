@@ -11,7 +11,6 @@ import { MiniMap } from "@/components/report/LocationCheckCard";
 import CameraCapture from "@/components/report/CameraCapture";
 import { useConfig } from "@/lib/useConfig";
 import { VoteButtons } from "@/components/feed/VoteButtons";
-import { AdminBody } from "@/components/tickets/AdminBody";
 import { CopyId, Gallery, Timeline } from "@/components/tickets/ticketParts";
 
 function useDetail(mode, id, open, nonce) {
@@ -28,15 +27,6 @@ function useDetail(mode, id, open, nonce) {
         } else if (mode === "citizen") {
           const d = (await api.get(`/tracking/${encodeURIComponent(id)}`)).data;
           if (alive) setSt({ ...d });
-        } else {
-          const ticket = (await api.get(`/tickets/${id}`)).data;
-          let report = null;
-          try { report = (await api.get(`/reports/${ticket.reportIds[0]}`)).data; } catch { /* optional */ }
-          let history = [];
-          try { history = (await api.get("/audit", { params: { ticketId: id } })).data.items; } catch { /* optional */ }
-          let closure = null;
-          try { closure = (await api.get(`/tickets/${id}/closure`)).data.closure; } catch { /* optional */ }
-          if (alive) setSt({ ticket, report, notifications: [], history, closure });
         }
       } catch (e) {
         if (alive) setSt({ error: errMsg(e, "We could not load this issue right now. Please try again.") });
@@ -55,7 +45,6 @@ const Section = ({ title, children, testid }) => (
 );
 
 function Body({ mode, st, onChanged }) {
-  if (mode === "admin") return <AdminBody st={st} onChanged={onChanged} />;
   const { ticket: t, report: r, notifications = [] } = st;
   const trackingId = mode === "citizen" ? r?.id || t.reportIds[0] : t.id;
   const feed = mode === "feed";

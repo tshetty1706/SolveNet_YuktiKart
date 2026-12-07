@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { I18nProvider } from "@/lib/i18n";
+import AdminTicketPage from "@/pages/admin/AdminTicketPage";
 import MasterDataPage from "@/pages/admin/MasterDataPage";
 import RequireRole from "@/components/common/RequireRole";
 import PostLoginRedirect from "@/components/common/PostLoginRedirect";
@@ -48,6 +49,7 @@ function App() {
             <Route index element={<Navigate to="new" replace />} />
             <Route path="map" element={<AdminMapPage />} />
             <Route path="insights" element={<InsightsPage />} />
+            <Route path="ticket/:id" element={<AdminTicketPage />} />
             <Route path="master-data" element={<MasterDataPage />} />
             <Route path=":tab" element={<AdminTabPage />} />
           </Route>
