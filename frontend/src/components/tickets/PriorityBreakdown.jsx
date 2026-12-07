@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n";
 
 const OPEN_ENDED = (s) => s.startsWith("VERIFIED") || s === "CLOSED_INVALID" || s === "MERGED";
 
-export function PriorityBreakdown({ ticket: t, defaultOpen = false }) {
+export function PriorityBreakdown({ ticket: t, defaultOpen = false, title = "Priority breakdown" }) {
   const { t: tr } = useT();
   const [open, setOpen] = useState(defaultOpen);
   const p = t.priority;
@@ -15,7 +15,7 @@ export function PriorityBreakdown({ ticket: t, defaultOpen = false }) {
     <div data-testid={`priority-breakdown-${t.id}`}>
       <button type="button" data-testid={`priority-toggle-${t.id}`} onClick={() => setOpen((o) => !o)}
         className="flex h-12 w-full items-center justify-between text-sm font-semibold text-[#1D4ED8]">
-        <span>Priority breakdown</span>
+        <span>{title}</span>
         {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
       </button>
       {open && (
