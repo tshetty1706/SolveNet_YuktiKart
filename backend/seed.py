@@ -19,7 +19,7 @@ SEED_PHOTOS = {
     1013: "pothole_cluster_2.jpg", 1004: "garbage_1.jpg", 1010: "garbage_2.jpg", 1014: "garbage_3.jpg", 1011: "waterlogging_1.jpg",
 }
 
-AFTER_PHOTOS = {1008: "repaired_road_1.jpg", 1011: "cleaned_street_1.jpg"}
+AFTER_PHOTOS = {1008: "repaired_road_1.jpg", 1009: "repaired_road_1.jpg", 1010: "cleaned_street_1.jpg", 1011: "cleaned_street_1.jpg"}
 
 DEPT = {
     "ROAD_DAMAGE": "Roads & Traffic",

@@ -30,11 +30,17 @@ function Box({ testid, children, tone = "green" }) {
   return <div data-testid={testid} onClick={(e) => e.stopPropagation()} className={`flex items-center gap-2 rounded-xl border-2 px-4 py-3 text-base font-bold ${cls}`}>{children}</div>;
 }
 
+export function VoteBox({ testid, choice, mine = false, fixed = false }) {
+  const { t } = useT();
+  if (mine) return <Box testid={testid} tone="grey"><UserRound className="h-5 w-5 shrink-0" /> {t(fixed ? "vote.mineFixed" : "vote.mineBox")}</Box>;
+  return <Box testid={testid}><CheckCircle2 className="h-5 w-5 shrink-0" /> {t("vote.yourAnswer", { choice: t(CHOICE[choice] || "vote.a.generic") })}</Box>;
+}
+
 export function VoteButtons({ ticketId, channel, myVote, mine, onVoted, testid, phase = "report", reporter = false, panel = false }) {
   const { t } = useT();
   const [busy, setBusy] = useState(null);
-  if (panel && mine) return <Box testid={`${testid}-mine`} tone="grey"><UserRound className="h-5 w-5 shrink-0" /> {t("vote.mineBox")}</Box>;
-  if (panel && myVote) return <Box testid={`${testid}-answer`}><CheckCircle2 className="h-5 w-5 shrink-0" /> {t("vote.yourAnswer", { choice: t(CHOICE[myVote] || "vote.a.generic") })}</Box>;
+  if (panel && mine) return <VoteBox testid={`${testid}-mine`} mine />;
+  if (panel && myVote) return <VoteBox testid={`${testid}-answer`} choice={myVote} />;
   if (mine) {
     return (
       <p data-testid={`${testid}-mine`} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-900">

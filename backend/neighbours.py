@@ -188,6 +188,7 @@ def register(api, db, require_role, scope_filter, ticket_out, audit):
             "phase": phase, "mine": phase == "report" and is_participant(tk, user_id),
             "myVote": votes.get((tk["id"], phase)), "fixed": fixed,
             "closurePhoto": closures.get(tk["id"]) if fixed or phase == "closure" else None,
+            "myFixVote": votes.get((tk["id"], "closure")) if fixed else None,
             "description": tk.get("text") or None, "ward": tk.get("ward"),
             "fixedAt": (tk.get("fixedAt") or tk["updatedAt"]) if fixed else None,
         }

@@ -369,5 +369,7 @@ const en = {
   "vote.q.closure": "Is it fixed?",
   "vote.yourAnswer": "Your answer: {choice}",
   "vote.mineBox": "This is your report. Neighbours will confirm it.",
+  "vote.closed": "This fix is confirmed. Voting is closed.",
+  "vote.mineFixed": "This is your report. It is now confirmed fixed.",
 };
 export default en;

@@ -65,7 +65,7 @@ export default function FeedPage() {
   const [category, setCategory] = useState("");
   const [nonce, setNonce] = useState(0);
   const [openId, setOpenId] = useState(null);
-  const { st, loadMore, setVote } = useFeed(state, sort, category, nonce, t("feed.error"));
+  const { st, loadMore, setVote } = useFeed(state, state === "fixed" ? "newest" : sort, category, nonce, t("feed.error"));
   const sentinel = useRef(null);
   const more = useRef(loadMore);
   more.current = loadMore;
@@ -89,12 +89,12 @@ export default function FeedPage() {
             className={`h-12 rounded-lg text-base font-semibold transition-colors ${state === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-700"}`}>{t(`feed.tab.${s}`)}</button>
         ))}
       </div>
-      <div role="tablist" data-testid="feed-sort-tabs" className="mt-3 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1">
+      {state === "open" && <div role="tablist" data-testid="feed-sort-tabs" className="mt-3 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1">
         {SORTS.map((s) => (
           <button key={s} role="tab" type="button" aria-selected={sort === s} data-testid={`feed-sort-${s}`} onClick={() => setSort(s)}
             className={`h-12 rounded-lg text-base font-semibold transition-colors ${sort === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-700"}`}>{t(`feed.sort.${s}`)}</button>
         ))}
-      </div>
+      </div>}
       <div data-testid="feed-category-chips" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         <button type="button" data-testid="feed-chip-all" onClick={() => setCategory("")} className={chip(!category)}>{t("feed.all")}</button>
         {Object.keys(CATEGORY_LABELS).map((k) => (

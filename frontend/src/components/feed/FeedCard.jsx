@@ -5,7 +5,7 @@ import { mediaSrc } from "@/lib/api";
 import { FRIENDLY_STATUS, PRIORITY, statusClass } from "@/lib/civic";
 import { safetyReasonKey } from "@/lib/priorityText";
 import { useT } from "@/lib/i18n";
-import { VoteButtons } from "@/components/feed/VoteButtons";
+import { VoteButtons, VoteBox } from "@/components/feed/VoteButtons";
 import { PhotoLightbox } from "@/components/feed/PhotoLightbox";
 
 const CAT_ICON = { ROAD_DAMAGE: Construction, SOLID_WASTE: Trash2, DRAINAGE: Droplets, WATER_LEAKAGE: Droplet, OTHER: AlertCircle };
@@ -104,6 +104,11 @@ export function FeedCard({ item, onOpen, onVoted }) {
           {title}
           {where}
           <p data-testid={`feed-confirmed-by-${item.id}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569]"><UserCheck className="h-4 w-4 text-[#07833F]" /> {t(`feed.by.${item.status}`, null, t("feed.by.VERIFIED_CLOSED"))}</p>
+        </div>
+        <div className="px-4 pb-4" data-testid={`feed-fixed-vote-${item.id}`}>
+          {item.myFixVote ? <VoteBox testid={`feed-vote-${item.id}-answer`} choice={item.myFixVote} />
+            : item.mine ? <VoteBox testid={`feed-vote-${item.id}-mine`} mine fixed />
+            : <p data-testid={`feed-vote-${item.id}-closed`} className="rounded-xl bg-[#F3FAF6] px-4 py-3 text-sm font-semibold text-[#475569]">{t("vote.closed")}</p>}
         </div>
         {lightbox}
       </article>

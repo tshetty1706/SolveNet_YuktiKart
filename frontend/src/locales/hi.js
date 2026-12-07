@@ -352,5 +352,7 @@ const hi = {
   "vote.q.closure": "क्या यह ठीक हो गई?",
   "vote.yourAnswer": "आपका जवाब: {choice}",
   "vote.mineBox": "यह आपकी रिपोर्ट है। पड़ोसी इसकी पुष्टि करेंगे।",
+  "vote.closed": "यह मरम्मत पक्की हो चुकी है। मतदान बंद है।",
+  "vote.mineFixed": "यह आपकी रिपोर्ट है। अब यह ठीक होने की पुष्टि हो चुकी है।",
 };
 export default hi;
