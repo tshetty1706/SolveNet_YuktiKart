@@ -4,9 +4,8 @@ import { toast } from "sonner";
 import { ChevronDown, Eye, EyeOff, Loader2, Lock, LogIn, Phone, Users } from "lucide-react";
 import { api, errMsg } from "@/lib/api";
 import { homeFor, useAuth } from "@/context/AuthContext";
-import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
-import { BrandLogo } from "@/components/common/BrandLogo";
-import { LoginIllustration, LoginWaves } from "@/components/common/LoginArt";
+import { AuthShell } from "@/components/common/AuthShell";
+import { LoginIllustration } from "@/components/common/LoginArt";
 import { useT } from "@/lib/i18n";
 
 const ROLE_STYLE = {
@@ -47,13 +46,7 @@ export default function Login() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-[#F3FAF6] via-[#F5FAFD] to-[#EEF8F2]">
-      <LoginWaves />
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
-        <Link to="/" data-testid="login-logo-link"><BrandLogo /></Link>
-        <LanguageSwitcher />
-      </header>
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-10 pt-2">
+    <AuthShell logoTestId="login-logo-link">
         <div className="w-full max-w-[368px] rounded-[28px] bg-white px-5 pb-6 pt-5 shadow-[0_10px_40px_rgba(7,131,63,0.10)] sm:px-6">
           <LoginIllustration />
           <h1 className="mt-2 text-center text-3xl font-extrabold tracking-tight text-[#0F172A]">{t("login.title")}</h1>
@@ -105,7 +98,6 @@ export default function Login() {
             </details>
           )}
         </div>
-      </main>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 
-const pinIcon = L.divIcon({
+const makeIcon = (color) => L.divIcon({
   className: "",
-  html: '<div class="sn-pin" style="width:28px;height:28px;background:#1D4ED8"></div>',
+  html: `<div class="sn-pin" style="width:28px;height:28px;background:${color}"></div>`,
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
 
-export default function HomePinPicker({ value, onChange, center = [19.2402, 73.15] }) {
+export default function HomePinPicker({ value, onChange, center = [19.2402, 73.15], variant = "default", labels }) {
+  const green = variant === "green";
   const el = useRef(null);
   const map = useRef(null);
   const marker = useRef(null);
@@ -17,7 +18,7 @@ export default function HomePinPicker({ value, onChange, center = [19.2402, 73.1
 
   const place = (lat, lng) => {
     if (marker.current) marker.current.setLatLng([lat, lng]);
-    else marker.current = L.marker([lat, lng], { icon: pinIcon, draggable: true }).addTo(map.current).on("dragend", (e) => {
+    else marker.current = L.marker([lat, lng], { icon: makeIcon(green ? "#07833F" : "#1D4ED8"), draggable: true }).addTo(map.current).on("dragend", (e) => {
       const p = e.target.getLatLng();
       cb.current({ lat: p.lat, lng: p.lng });
     });
@@ -56,17 +57,20 @@ export default function HomePinPicker({ value, onChange, center = [19.2402, 73.1
     });
   };
 
+  const btnCls = green
+    ? "h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-[#0F172A] hover:bg-[#E7F7EA]"
+    : "h-12 rounded-lg border-2 border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50";
   return (
     <div>
-      <div ref={el} data-testid="home-pin-map" className="h-64 w-full rounded-lg border-2 border-slate-300" />
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div ref={el} data-testid="home-pin-map" className={green ? "relative isolate z-0 h-64 w-full overflow-hidden rounded-xl border border-slate-300" : "h-64 w-full rounded-lg border-2 border-slate-300"} />
+      <div className={green ? "mt-2 flex flex-wrap gap-2 [&>button]:min-w-0 [&>button]:flex-1" : "mt-2 flex flex-wrap gap-2"}>
         <button type="button" data-testid="pin-use-my-location" onClick={useMyLocation}
-          className="h-12 rounded-lg border-2 border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-          Use my current location
+          className={btnCls}>
+          {labels?.useMine || "Use my current location"}
         </button>
         <button type="button" data-testid="pin-drop-at-centre" onClick={() => window.__pickerPlaceAtCentre?.()}
-          className="h-12 rounded-lg border-2 border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-          Drop pin at map centre
+          className={btnCls}>
+          {labels?.dropPin || "Drop pin at map centre"}
         </button>
       </div>
     </div>
