@@ -35,7 +35,7 @@ function useAdminTicket(id) {
     let alive = true;
     (async () => {
       try {
-        const all = (await api.get("/tickets")).data.items;
+        const all = (await api.get("/tickets", { params: { include_merged: true } })).data.items;
         const ticket = all.find((x) => x.id === id);
         if (!ticket) return alive && setSt({ missing: true });
         let report = null, history = [], worker = null;

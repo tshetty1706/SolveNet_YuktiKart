@@ -16,11 +16,12 @@ const selCls = "h-12 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 tex
 const FILTER_KEY = "solvenet_admin_filters";
 const EMPTY_FILTERS = { ward: "", priority: "", category: "", q: "" };
 
-export const useTickets = (version) => {
+export const useTickets = (version, includeAll = false) => {
   const [data, setData] = useState(null);
   useEffect(() => {
-    api.get("/tickets").then((r) => setData(r.data)).catch(() => setData({ items: [], error: true }));
-  }, [version]);
+    api.get("/tickets", { params: includeAll ? { include_merged: true } : {}, headers: { "Cache-Control": "no-cache" } })
+      .then((r) => setData(r.data)).catch(() => setData({ items: [], error: true }));
+  }, [version, includeAll]);
   return data;
 };
 
@@ -84,7 +85,7 @@ export function AdminTabPage() {
   const nav = useNavigate();
   const loc = useLocation();
   const openTicket = (id) => nav(`/admin/ticket/${id}`, { state: { from: `${loc.pathname}${loc.search}` } });
-  const data = useTickets(`${version}-${bump}`);
+  const data = useTickets(`${version}-${bump}-${tab}`, true);
   const def = TAB_DEFS.find((t) => t.key === tab) || TAB_DEFS[0];
   const [flt, setFlt] = useState(() => { try { return { ...EMPTY_FILTERS, ...JSON.parse(sessionStorage.getItem(FILTER_KEY)) }; } catch { return EMPTY_FILTERS; } });
   useEffect(() => { sessionStorage.setItem(FILTER_KEY, JSON.stringify(flt)); }, [flt]);
@@ -99,6 +100,12 @@ export function AdminTabPage() {
   const inThisTab = items.filter((t) => inTab(def, t));
   const list = inThisTab.filter(inFilters);
   if (def.key === "new") list.sort((a, b) => lastReportAt(b) - lastReportAt(a));
+  if (def.key === "all") list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const PAGE = 20;
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [def.key, flt]);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const shown = list.slice((Math.min(page, pages) - 1) * PAGE, Math.min(page, pages) * PAGE);
   const hidden = inThisTab.length - list.length;
   const count = (d) => items.filter((t) => inTab(d, t)).length;
   const wards = [...new Set(items.map((t) => t.ward).filter(Boolean))].sort();
@@ -169,8 +176,15 @@ export function AdminTabPage() {
       {!data && <div data-testid="admin-list-loading" className="space-y-3">{[0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-2xl" />)}</div>}
       {data?.error && <p data-testid="admin-list-error" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-900">We could not load tickets right now. Please refresh the page.</p>}
       <ul className="space-y-3" data-testid={`admin-tab-list-${def.key}`}>
-        {list.map((t) => <TicketCard key={t.id} t={t} onOpen={openTicket} />)}
+        {shown.map((t) => <TicketCard key={t.id} t={t} onOpen={openTicket} />)}
       </ul>
+      {list.length > PAGE && (
+        <div data-testid="admin-pagination" className="mt-4 flex items-center justify-center gap-3">
+          <button type="button" data-testid="admin-page-prev" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold disabled:opacity-40">Previous</button>
+          <span data-testid="admin-page-label" className="text-sm font-semibold text-slate-700">Page {Math.min(page, pages)} of {pages}</span>
+          <button type="button" data-testid="admin-page-next" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold disabled:opacity-40">Next</button>
+        </div>
+      )}
       {data && !data.error && list.length === 0 && (
         <div data-testid="admin-tab-empty" className={`${cardCls} flex flex-col items-center gap-2 p-8 text-center text-slate-600`}>
           <Inbox className="h-8 w-8 text-slate-500" />

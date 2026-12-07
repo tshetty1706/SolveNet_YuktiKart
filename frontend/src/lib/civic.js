@@ -50,13 +50,16 @@ export const TAB_DEFS = [
   { key: "pending-closure", label: "Pending Closure Approval", statuses: ["PENDING_CLOSURE_APPROVAL", "PENDING_VERIFICATION"], blurb: "Workers' closure photos waiting for admin approval, and approved closures in their community verification window." },
   { key: "escalated", label: "Needs a decision", statuses: ["DISPUTED", "REJECTED", "INCONCLUSIVE"], blurb: "Closures the community disputed or could not settle." },
   { key: "review", label: "Review", statuses: [], blurb: "Tickets flagged by neighbour votes or by a text/image conflict." },
+  { key: "all", label: "All Tickets", statuses: [], blurb: "Every ticket in your area, including closed, verified, invalid and merged ones. Newest first." },
 ];
 
 export const DEPARTMENTS = ["Roads & Traffic", "Water Supply (Hydraulic)", "Drainage & Stormwater", "Solid Waste & Sanitation", "General Maintenance", "External agency"];
 
 export const inTab = (tab, t) => {
   if (tab.key === "review") return t.flaggedForReview || t.evidenceStatus === "REVIEW_REQUIRED";
+  if (tab.key === "all") return true;
   if (tab.key === "new") return tab.statuses.includes(t.status) && !t.assignedWorkerId;
+  if (tab.key === "in-progress") return t.status === "IN_PROGRESS" || (!!t.assignedWorkerId && ["NEW", "NEEDS_EVIDENCE", "CONFIRMED", "OUTSIDE_JURISDICTION"].includes(t.status));
   return tab.statuses.includes(t.status);
 };
 
