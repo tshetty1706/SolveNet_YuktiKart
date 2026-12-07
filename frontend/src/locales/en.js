@@ -36,14 +36,16 @@ const en = {
   "home.how.4.p": "Track the status and see when it's fixed.",
 
 
-  "login.title": "Log in",
-  "login.help": "Enter your phone number and password to continue.",
-  "login.phone": "10-digit phone number",
-  "login.password": "Password",
-  "login.submit": "Log in",
-  "login.new": "New here?",
-  "login.register": "Create an account",
+  "login.title": "Log In",
+  "login.help": "Access your SolveNet account to report issues, track requests and get updates.",
+  "login.phone": "Enter your 10-digit phone number",
+  "login.password": "Enter your password",
+  "login.submit": "Log In",
+  "login.new": "New to SolveNet?",
+  "login.register": "Create an Account",
   "login.demo": "Demo accounts · tap to open",
+  "login.show": "Show password",
+  "login.hide": "Hide password",
   "login.fail": "We could not log you in. Check your phone number and password, then try again.",
 
   "reg.title": "Create your account",
