@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 import uuid
 
@@ -35,7 +36,8 @@ import seed  # noqa: E402
 from text_engine import analyze_text  # noqa: E402
 from auth_service import AuthService  # noqa: E402
 
-client = AsyncIOMotorClient(os.environ["MONGO_URL"], tz_aware=True)
+MONGO_URI = os.environ.get("MONGO_ATLAS_URL") or os.environ["MONGO_URL"]
+client = AsyncIOMotorClient(MONGO_URI, tz_aware=True)
 db = client[os.environ["DB_NAME"]]
 auth = AuthService(db)
 logger = logging.getLogger(__name__)
@@ -99,6 +101,8 @@ async def ensure_indexes() -> None:
 
 
 async def initial_seed() -> None:
+    host = urlparse(MONGO_URI).hostname or "unknown"
+    logger.info("MongoDB host: %s | database: %s", host, db.name)
     await ensure_indexes()
     await report_service.ensure_counters(db)
     try:
